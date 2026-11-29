@@ -45,7 +45,7 @@ const auth = getAuth(app);
 const $ = id => document.getElementById(id);
 const msg = $('msg');
 const stamp = () => new Date().toISOString().slice(0, 10);
-const HEAD = ['Date', 'Nom', 'Prénom', 'Classe', 'Situation', 'Âge', 'Ordinateur', 'Kit Arduino', 'Motivation'];
+const HEAD = ['Date', 'Nom', 'Prénom', 'Classe', 'Âge', 'Ordinateur', 'Kit Arduino', 'Motivation'];
 // jsPDF (polices standard) : on remplace les caractères hors Latin-1
 const P = s => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
   .replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/\u0153/g, 'oe').replace(/\u0152/g, 'OE')
@@ -71,7 +71,7 @@ async function load() {
     const data = snap.docs.map(d => {
       const r = d.data();
       const dt = r.date && r.date.toDate ? r.date.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
-      return { 'Date': dt, 'Nom': r.nom, 'Prénom': r.prenom, 'Classe': r.classe, 'Situation': r.statut || '', 'Âge': r.age,
+      return { 'Date': dt, 'Nom': r.nom, 'Prénom': r.prenom, 'Classe': r.statut ? `${r.classe} (${r.statut})` : r.classe, 'Âge': r.age,
                'Ordinateur': r.ordinateur, 'Kit Arduino': r.arduino, 'Motivation': r.motivation };
     });
     msg.textContent = data.length + ' inscription(s).'; msg.classList.add('ok');
@@ -121,7 +121,7 @@ $('pdf').onclick = async () => {
     doc.setFont('helvetica', 'bold'); doc.setTextColor(255, 120, 20);
     doc.text(P(`${i + 1}. ${r['Prénom']} ${r['Nom']}`), M, y);
     doc.setFont('helvetica', 'normal'); doc.setTextColor(110);
-    doc.text(P(`${r['Classe']}${r['Situation'] ? ' (' + r['Situation'] + ')' : ''} · ${r['Âge']} ans · ${r['Date']}`), M, y + 5);
+    doc.text(P(`${r['Classe']} · ${r['Âge']} ans · ${r['Date']}`), M, y + 5);
     doc.setTextColor(0); y += 11;
     lines.forEach(l => { if (y > 285) { doc.addPage(); y = 20; } doc.text(l, M, y); y += 5; });
     y += 6;
