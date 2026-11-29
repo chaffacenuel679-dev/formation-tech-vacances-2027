@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formation technologique – Vacances 2027</title>
+<meta name="description" content="Initiation à l'informatique, la programmation, la robotique et l'intelligence artificielle, du 15 juillet au 15 août 2027.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a href="#accueil" class="logo">Tech<span>Vacances</span>2027</a>
+  <nav>
+    <a href="#projet">Le projet</a>
+    <a href="#domaines">Domaines</a>
+    <a href="#organisation">Organisation</a>
+    <a href="#inscription" class="btn btn-sm">S'inscrire</a>
+  </nav>
+</header>
+
+<section id="accueil" class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="tag">Formation technologique – Vacances 2027</p>
+      <h1>Et si ces vacances étaient l'occasion de découvrir le monde fascinant de la <span class="hl">technologie</span> ?</h1>
+      <div class="dates">
+        <div><strong>15 juillet</strong><small>début</small></div>
+        <div class="arrow">→</div>
+        <div><strong>15 août 2027</strong><small>fin</small></div>
+      </div>
+      <a href="#inscription" class="btn">Je m'inscris</a>
+    </div>
+    <video src="videos/promo.mp4" poster="videos/promo.jpg" controls playsinline preload="metadata"></video>
+  </div>
+</section>
+
+<section id="projet">
+  <div class="wrap two">
+    <div>
+      <h2>Le projet et son initiateur</h2>
+      <p>Je m'appelle <strong>Cénuel CHAFFA</strong>, étudiant en 3ᵉ année de Génie mécanique et productique.</p>
+      <p>J'ai lancé cette formation pour donner aux jeunes l'occasion de découvrir les nouvelles technologies pendant les vacances, de façon simple, concrète et amusante. Au programme : comprendre, manipuler et créer soi-même.</p>
+    </div>
+    <video src="videos/presentation.mp4" poster="videos/presentation.jpg" controls playsinline preload="metadata"></video>
+  </div>
+</section>
+
+<section id="domaines" class="alt">
+  <div class="wrap">
+    <h2>Les quatre domaines de formation</h2>
+    <div class="cards">
+      <article><span class="ico">💻</span><h3>Informatique</h3><p>Utiliser un ordinateur et comprendre ses composants.</p></article>
+      <article><span class="ico">⌨️</span><h3>Programmation</h3><p>Écrire ses premières lignes de code et voir un programme prendre vie.</p></article>
+      <article><span class="ico">🤖</span><h3>Électronique et robotique</h3><p>Carte Arduino, composants électroniques et petits robots.</p></article>
+      <article><span class="ico">🧠</span><h3>Intelligence artificielle</h3><p>Découvrir les outils d'IA et leurs usages.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="objectifs">
+  <div class="wrap">
+    <h2>Les objectifs</h2>
+    <ul class="checks">
+      <li>Découvrir les nouvelles technologies</li>
+      <li>Développer la logique et l'esprit créatif</li>
+      <li>Apprendre les bases de la programmation</li>
+      <li>Réaliser de petits projets pratiques</li>
+      <li>Développer l'esprit d'innovation et la résolution de problèmes</li>
+    </ul>
+  </div>
+</section>
+
+<section id="organisation" class="alt">
+  <div class="wrap">
+    <h2>Période et organisation</h2>
+    <div class="facts">
+      <div><small>Période</small><strong>15 juillet – 15 août 2027</strong></div>
+      <div><small>Durée</small><strong>1 mois</strong></div>
+      <div><small>Fréquence</small><strong>2 séances / semaine</strong></div>
+      <div class="price"><small>Frais de formation</small><strong>5 000 FCFA</strong></div>
+    </div>
+    <p class="note">Une pédagogie fondée sur la pratique : à chaque séance, de nouvelles notions, des exercices et de petits défis.</p>
+  </div>
+</section>
+
+<section id="inscription">
+  <div class="wrap">
+    <p class="slogan">Apprends. Expérimente. Crée. Innove.</p>
+    <h2>Rejoins l'aventure !</h2>
+    <p>Remplis le formulaire ci-dessous. Frais de formation : <strong>5 000 FCFA</strong>.</p>
+
+    <form id="form" class="form" novalidate>
+      <div class="row">
+        <label>Nom<input name="nom" required autocomplete="family-name"></label>
+        <label>Prénom<input name="prenom" required autocomplete="given-name"></label>
+      </div>
+      <div class="row">
+        <label>Classe
+          <select name="classe" id="classe" required>
+            <option value="">Choisir…</option>
+            <option>CM2</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option>
+            <option>2nde</option><option>1ère</option><option>Terminale</option>
+            <option value="Non élève">Je ne suis pas élève</option>
+          </select>
+        </label>
+        <label>Âge<input name="age" type="number" min="6" max="99" required inputmode="numeric"></label>
+      </div>
+      <label id="statutWrap" hidden>Votre situation (étudiant, travailleur…)<input name="statut"></label>
+
+      <fieldset><legend>Avez-vous déjà un ordinateur ?</legend>
+        <label class="pill"><input type="radio" name="ordinateur" value="OUI" required> OUI</label>
+        <label class="pill"><input type="radio" name="ordinateur" value="NON"> NON</label>
+      </fieldset>
+      <fieldset><legend>Avez-vous un kit Arduino ?</legend>
+        <label class="pill"><input type="radio" name="arduino" value="OUI" required> OUI</label>
+        <label class="pill"><input type="radio" name="arduino" value="NON"> NON</label>
+      </fieldset>
+
+      <label>Ta motivation et ce que tu comptes obtenir de cette formation
+        <textarea name="motivation" rows="5" required maxlength="2000"></textarea>
+      </label>
+
+      <button class="btn" type="submit" id="submit">Envoyer mon inscription</button>
+      <p id="msg" class="msg" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <p>Formation technologique – Vacances 2027 · Initiée par Cénuel CHAFFA</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin – Inscriptions</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .box{max-width:560px;margin:40px auto;background:var(--card);padding:24px;border-radius:18px;display:grid;gap:14px}
+  .btns{display:flex;flex-wrap:wrap;gap:12px}
+  .btn.cy{background:var(--cyan)}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
+  td,th{padding:6px;border-bottom:1px solid #ffffff20;text-align:left}
+  .scroll{overflow-x:auto;max-width:1080px;margin:auto;padding:0 16px 40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="box">
+    <h2>Espace administrateur</h2>
+    <label>Mot de passe<input type="password" id="pass" autocomplete="current-password"></label>
+    <div class="btns">
+      <button class="btn" id="xlsx">Télécharger l'Excel</button>
+      <button class="btn cy" id="pdf">Télécharger le PDF des motivations</button>
+    </div>
+    <p id="msg" class="msg"></p>
+  </div>
+</div>
+<div class="scroll"><table id="tbl"></table></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const msg = document.getElementById('msg');
+// jsPDF (polices standard) : on remplace les caractères hors Latin-1
+const P = s => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+  .replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/\u0153/g, 'oe').replace(/\u0152/g, 'OE')
+  .replace(/[^\x00-\xFF]/g, '');
+const stamp = () => new Date().toISOString().slice(0,10);
+
+async function load() {
+  msg.className = 'msg'; msg.textContent = 'Chargement…';
+  const key = document.getElementById('pass').value;
+  const res = await fetch(window.API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'list', key })
+  });
+  const out = await res.json();
+  if (!out.ok) { msg.textContent = out.error; msg.classList.add('err'); throw new Error(out.error); }
+  msg.textContent = out.data.length + ' inscription(s).'; msg.classList.add('ok');
+  show(out.data);
+  return out.data;
+}
+
+function show(data) {
+  const t = document.getElementById('tbl');
+  if (!data.length) { t.innerHTML = ''; return; }
+  const cols = Object.keys(data[0]).filter(c => c !== 'Motivation');
+  const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  t.innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>' +
+    data.map(r => '<tr>' + cols.map(c => `<td>${esc(r[c])}</td>`).join('') + '</tr>').join('');
+}
+
+document.getElementById('xlsx').onclick = async () => {
+  const data = await load();
+  if (!data.length) return;
+  const rows = data.map(({Motivation, ...r}) => r);
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = Object.keys(rows[0] || {}).map(() => ({ wch: 18 }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Inscrits');
+  XLSX.writeFile(wb, `inscriptions_${stamp()}.xlsx`);
+};
+
+document.getElementById('pdf').onclick = async () => {
+  const data = await load();
+  if (!data.length) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, M = 15; let y = 20;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
+  doc.text('Formation technologique - Vacances 2027', M, y); y += 8;
+  doc.setFontSize(11); doc.setFont('helvetica', 'normal');
+  doc.text(`Motivations des inscrits (${data.length}) - export du ${new Date().toLocaleDateString('fr-FR')}`, M, y); y += 12;
+  data.forEach((r, i) => {
+    const lines = doc.splitTextToSize(P(r['Motivation']), W - 2 * M);
+    if (y + 14 + lines.length * 5 > 285) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(255, 120, 20);
+    doc.text(P(`${i + 1}. ${r['Prénom']} ${r['Nom']}`), M, y);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(110);
+    doc.text(P(`${r['Classe']}${r['Situation'] ? ' (' + r['Situation'] + ')' : ''} · ${r['Âge']} ans · ${r['Date']}`), M, y + 5);
+    doc.setTextColor(0); y += 11;
+    lines.forEach(l => { if (y > 285) { doc.addPage(); y = 20; } doc.text(l, M, y); y += 5; });
+    y += 6;
+  });
+  doc.save(`motivations_${stamp()}.pdf`);
+};
+</script>
+</body>
+</html>
