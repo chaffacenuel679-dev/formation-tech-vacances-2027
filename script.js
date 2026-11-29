@@ -41,7 +41,7 @@ form.addEventListener('submit', async (e) => {
     await addDoc(collection(db, 'inscriptions'), data);
     form.reset();
     statutWrap.hidden = true; statut.required = false;
-    msg.textContent = `Merci ${data.prenom}, ton inscription est enregistrée ! Frais : 5 000 FCFA.`;
+    msg.textContent = `Merci ${data.prenom}, ton inscription est enregistrée !`;
     msg.classList.add('ok');
   } catch (err) {
     console.error(err);
