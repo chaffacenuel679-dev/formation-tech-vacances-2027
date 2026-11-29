@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "chaffacenuel679@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    function str(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function validInscription(d) {
+      return d.keys().hasOnly(['nom', 'prenom', 'classe', 'statut', 'age', 'ordinateur', 'arduino', 'motivation', 'date'])
+        && d.keys().hasAll(['nom', 'prenom', 'classe', 'statut', 'age', 'ordinateur', 'arduino', 'motivation', 'date'])
+        && str(d.nom, 1, 100) && str(d.prenom, 1, 100) && str(d.classe, 1, 30) && str(d.statut, 0, 100)
+        && d.age is int && d.age >= 5 && d.age <= 99
+        && d.ordinateur in ['OUI', 'NON'] && d.arduino in ['OUI', 'NON']
+        && str(d.motivation, 1, 2000)
+        && d.date == request.time;
+    }
+
+    // Inscriptions : tout le monde peut s'inscrire, seul l'administrateur peut lire ou supprimer.
+    match /inscriptions/{id} {
+      allow create: if validInscription(request.resource.data);
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

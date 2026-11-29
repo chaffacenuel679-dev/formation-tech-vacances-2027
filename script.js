@@ -1,10 +1,16 @@
+import { db } from "./firebase-config.js";
+import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
 const form = document.getElementById('form');
 const msg = document.getElementById('msg');
 const classe = document.getElementById('classe');
 const statutWrap = document.getElementById('statutWrap');
+const statut = statutWrap.querySelector('input');
 
 classe.addEventListener('change', () => {
-  statutWrap.hidden = classe.value !== 'Non élève';
+  const nonEleve = classe.value === 'Non élève';
+  statutWrap.hidden = !nonEleve;
+  statut.required = nonEleve;
 });
 
 form.addEventListener('submit', async (e) => {
@@ -16,28 +22,29 @@ form.addEventListener('submit', async (e) => {
     form.reportValidity();
     return;
   }
-  if (!window.API_URL || window.API_URL.includes('COLLE_ICI')) {
-    msg.textContent = "Les inscriptions ne sont pas encore ouvertes en ligne. Reviens bientôt !";
-    msg.classList.add('err');
-    return;
-  }
-  const data = Object.fromEntries(new FormData(form));
+  const f = Object.fromEntries(new FormData(form));
+  const data = {
+    nom: f.nom.trim().slice(0, 100),
+    prenom: f.prenom.trim().slice(0, 100),
+    classe: f.classe,
+    statut: f.classe === 'Non élève' ? (f.statut || '').trim().slice(0, 100) : '',
+    age: parseInt(f.age, 10),
+    ordinateur: f.ordinateur,
+    arduino: f.arduino,
+    motivation: f.motivation.trim().slice(0, 2000),
+    date: serverTimestamp()
+  };
   const btn = document.getElementById('submit');
   btn.disabled = true;
   msg.textContent = 'Envoi en cours…';
   try {
-    const res = await fetch(window.API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(data)
-    });
-    const out = await res.json();
-    if (!out.ok) throw new Error(out.error || 'Erreur');
+    await addDoc(collection(db, 'inscriptions'), data);
     form.reset();
-    statutWrap.hidden = true;
+    statutWrap.hidden = true; statut.required = false;
     msg.textContent = `Merci ${data.prenom}, ton inscription est enregistrée ! Frais : 5 000 FCFA.`;
     msg.classList.add('ok');
   } catch (err) {
+    console.error(err);
     msg.textContent = "L'envoi a échoué. Vérifie ta connexion et réessaie.";
     msg.classList.add('err');
   } finally {

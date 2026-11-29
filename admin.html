@@ -20,8 +20,12 @@
 <div class="wrap">
   <div class="box">
     <h2>Espace administrateur</h2>
-    <label>Mot de passe<input type="password" id="pass" autocomplete="current-password"></label>
+    <p id="who">Connecte-toi avec le compte Google administrateur.</p>
     <div class="btns">
+      <button class="btn" id="login">Se connecter avec Google</button>
+      <button class="btn cy" id="logout" hidden>Se déconnecter</button>
+    </div>
+    <div class="btns" id="actions" hidden>
       <button class="btn" id="xlsx">Télécharger l'Excel</button>
       <button class="btn cy" id="pdf">Télécharger le PDF des motivations</button>
     </div>
@@ -30,55 +34,80 @@
 </div>
 <div class="scroll"><table id="tbl"></table></div>
 
-<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script>
-const msg = document.getElementById('msg');
+<script type="module">
+import { app, db } from "./firebase-config.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const auth = getAuth(app);
+const $ = id => document.getElementById(id);
+const msg = $('msg');
+const stamp = () => new Date().toISOString().slice(0, 10);
+const HEAD = ['Date', 'Nom', 'Prénom', 'Classe', 'Situation', 'Âge', 'Ordinateur', 'Kit Arduino', 'Motivation'];
 // jsPDF (polices standard) : on remplace les caractères hors Latin-1
 const P = s => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
   .replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/\u0153/g, 'oe').replace(/\u0152/g, 'OE')
   .replace(/[^\x00-\xFF]/g, '');
-const stamp = () => new Date().toISOString().slice(0,10);
+
+$('login').onclick = async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { msg.className = 'msg err'; msg.textContent = 'Connexion annulée ou impossible.'; }
+};
+$('logout').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async user => {
+  $('login').hidden = !!user; $('logout').hidden = !user; $('actions').hidden = !user;
+  $('who').textContent = user ? 'Connecté : ' + user.email : 'Connecte-toi avec le compte Google administrateur.';
+  $('tbl').innerHTML = ''; msg.textContent = ''; msg.className = 'msg';
+  if (user) { try { await load(); } catch (e) {} }
+});
 
 async function load() {
   msg.className = 'msg'; msg.textContent = 'Chargement…';
-  const key = document.getElementById('pass').value;
-  const res = await fetch(window.API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'list', key })
-  });
-  const out = await res.json();
-  if (!out.ok) { msg.textContent = out.error; msg.classList.add('err'); throw new Error(out.error); }
-  msg.textContent = out.data.length + ' inscription(s).'; msg.classList.add('ok');
-  show(out.data);
-  return out.data;
+  try {
+    const snap = await getDocs(query(collection(db, 'inscriptions'), orderBy('date', 'desc')));
+    const data = snap.docs.map(d => {
+      const r = d.data();
+      const dt = r.date && r.date.toDate ? r.date.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      return { 'Date': dt, 'Nom': r.nom, 'Prénom': r.prenom, 'Classe': r.classe, 'Situation': r.statut || '', 'Âge': r.age,
+               'Ordinateur': r.ordinateur, 'Kit Arduino': r.arduino, 'Motivation': r.motivation };
+    });
+    msg.textContent = data.length + ' inscription(s).'; msg.classList.add('ok');
+    show(data);
+    return data;
+  } catch (e) {
+    msg.className = 'msg err';
+    msg.textContent = e.code === 'permission-denied' ? "Ce compte n'a pas accès aux inscriptions." : 'Erreur de chargement.';
+    throw e;
+  }
 }
 
 function show(data) {
-  const t = document.getElementById('tbl');
+  const t = $('tbl');
   if (!data.length) { t.innerHTML = ''; return; }
-  const cols = Object.keys(data[0]).filter(c => c !== 'Motivation');
-  const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const cols = HEAD.filter(c => c !== 'Motivation');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   t.innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>' +
     data.map(r => '<tr>' + cols.map(c => `<td>${esc(r[c])}</td>`).join('') + '</tr>').join('');
 }
 
-document.getElementById('xlsx').onclick = async () => {
-  const data = await load();
-  if (!data.length) return;
-  const rows = data.map(({Motivation, ...r}) => r);
+// neutralise les formules dans Excel (=, +, -, @ en début de cellule)
+const safe = v => typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v;
+
+$('xlsx').onclick = async () => {
+  const data = await load(); if (!data.length) return;
+  const rows = data.map(({ Motivation, ...r }) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, safe(v)])));
   const ws = XLSX.utils.json_to_sheet(rows);
-  ws['!cols'] = Object.keys(rows[0] || {}).map(() => ({ wch: 18 }));
+  ws['!cols'] = Object.keys(rows[0]).map(() => ({ wch: 18 }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Inscrits');
   XLSX.writeFile(wb, `inscriptions_${stamp()}.xlsx`);
 };
 
-document.getElementById('pdf').onclick = async () => {
-  const data = await load();
-  if (!data.length) return;
+$('pdf').onclick = async () => {
+  const data = await load(); if (!data.length) return;
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = 210, M = 15; let y = 20;
