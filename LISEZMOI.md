@@ -6,7 +6,7 @@ Site d'information et d'inscription de la formation (du 15 juillet au 15 août 2
 - `admin.html` : l'espace administrateur (connexion Google) pour télécharger l'Excel des inscrits et le PDF des motivations.
 - `firebase-config.js` : la configuration du projet Firebase `formation-tech-vacances-2027`.
 - `firestore.rules` : les règles de sécurité de la base (copie de celles appliquées dans la console Firebase).
-- `functions/` : les Cloud Functions du paiement FedaPay (`creerPaiement`, `etatInscription`, `webhookFedapay` et `verifierRecu`).
+- `functions/` : les Cloud Functions du paiement FedaPay (`creerPaiement`, `etatInscription`, `webhookFedapay`, `verifierRecu` et `certifierPaiement`).
 - `recu.js` : la création du reçu PDF (utilisée par le site et par l'espace admin).
 - `videos/` : la vidéo promo et la vidéo de présentation.
 
@@ -44,6 +44,11 @@ Les inscriptions faites avant cette version n'ont pas de code : elles ne peuvent
 | Fabriquer ou modifier un reçu PDF | Rubrique « Vérifier un reçu » sur le site (numéro + code) : seul un reçu enregistré passe. |
 | Payer deux fois par erreur (deux onglets) | Le serveur reprend la transaction en attente au lieu d'en créer une nouvelle, et refuse de payer une inscription déjà payée. |
 | Webhook en retard ou perdu | À chaque vérification, le serveur interroge FedaPay lui-même et confirme si le paiement est passé. |
+
+### Certification dans l'espace admin
+- Colonnes : Paiement, Montant, Payé le, Réf. FedaPay, N° reçu, et un bilan (payés, non payés, total encaissé).
+- Bouton **Vérifier** sur chaque ligne (ou **Vérifier tous les paiements chez FedaPay**) : le serveur relit le paiement chez FedaPay à l'instant et affiche « Certifié par FedaPay » (montant, référence, date) ou « Non certifié » avec la raison (pas passé, remboursé, mauvais montant, paiement d'une autre inscription).
+- Réservé au compte administrateur. La référence FedaPay se retrouve aussi dans ton tableau de bord FedaPay.
 
 À la porte de la formation, vérifie chaque reçu dans « Vérifier un reçu » ou dans l'espace admin (colonne « N° reçu »). Ne te fie pas à une capture d'écran.
 

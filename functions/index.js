@@ -75,11 +75,14 @@ function recuDe(snap) {
 }
 
 
+// Payé et non remboursé (le SDK compte aussi les paiements remboursés comme « payés »).
+const paiementValide = (t) => t.wasPaid() && !t.wasRefunded();
+
 // Vérifie une transaction relue chez FedaPay et, si tout est correct, marque l'inscription payée
 // et lui donne un numéro de reçu. Renvoie true si l'inscription est (désormais) payée.
 async function confirmer(t, inscriptionAttendue) {
   const inscriptionId = t.custom_metadata && t.custom_metadata.inscription_id;
-  if (!t.wasPaid() || t.amount !== MONTANT || typeof inscriptionId !== "string"
+  if (!paiementValide(t) || t.amount !== MONTANT || typeof inscriptionId !== "string"
       || (inscriptionAttendue && inscriptionId !== inscriptionAttendue)) {
     logger.warn("Transaction refusée", { id: t.id, status: t.status, amount: t.amount, inscriptionId });
     return false;
@@ -213,4 +216,42 @@ exports.verifierRecu = onCall(async (request) => {
   if (!doc) return { valide: false };
   const r = recuDe(doc);
   return { valide: true, numero: r.numero, prenom: r.prenom, nom: r.nom, classe: r.classe, montant: r.montant, date: r.date };
+});
+
+// Certification pour l'administrateur : relit le paiement directement chez FedaPay, maintenant,
+// et dit s'il prouve vraiment que cette personne a payé. Réservé au compte administrateur.
+const ADMIN_EMAIL = "chaffacenuel679@gmail.com"; // même compte que dans firestore.rules
+
+exports.certifierPaiement = onCall({ secrets: [FEDAPAY_SECRET_KEY] }, async (request) => {
+  const tok = request.auth && request.auth.token;
+  if (!tok || tok.email !== ADMIN_EMAIL || tok.email_verified !== true) {
+    throw new HttpsError("permission-denied", "Réservé à l'administrateur.");
+  }
+  const id = String((request.data || {}).inscriptionId || "");
+  if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw new HttpsError("invalid-argument", "Inscription invalide.");
+  const ref = db.collection("inscriptions").doc(id);
+  let snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Inscription introuvable.");
+  let d = snap.data();
+  if (!d.paiement_transaction_id) return { certifie: false, motif: "Aucun paiement lancé pour cette inscription." };
+
+  configurerFedapay();
+  let t;
+  try { t = await Transaction.retrieve(d.paiement_transaction_id); }
+  catch (err) { logger.error("certifierPaiement", err); throw new HttpsError("unavailable", "FedaPay ne répond pas. Réessaie."); }
+
+  // Paiement passé mais pas encore enregistré (webhook en retard) : on l'enregistre maintenant.
+  if (d.paiement !== "paye" && await confirmer(t, id)) { snap = await ref.get(); d = snap.data(); }
+
+  const infos = {
+    transaction: t.id, statut_fedapay: t.status, montant: t.amount, reference: t.reference || "",
+    mode: t.mode || "", paye_le: t.approved_at || null, recu_numero: d.recu_numero || "",
+  };
+  let motif = "";
+  if (t.wasRefunded()) motif = "Paiement remboursé.";
+  else if (!t.wasPaid()) motif = "FedaPay indique que ce paiement n'est pas passé (statut : " + t.status + ").";
+  else if (t.amount !== MONTANT) motif = "Montant incorrect : " + t.amount + " FCFA.";
+  else if (!t.custom_metadata || t.custom_metadata.inscription_id !== id) motif = "Ce paiement appartient à une autre inscription.";
+  else if (d.paiement !== "paye" || d.paiement_transaction_id !== t.id) motif = "Le paiement n'est pas enregistré sur cette inscription.";
+  return { certifie: !motif, motif, ...infos };
 });

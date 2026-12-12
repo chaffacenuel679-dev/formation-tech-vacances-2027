@@ -13,7 +13,9 @@
   .btn.cy{background:var(--cyan)}
   table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
   td,th{padding:6px;border-bottom:1px solid #ffffff20;text-align:left}
-  .scroll{overflow-x:auto;max-width:1080px;margin:auto;padding:0 16px 40px}
+  .scroll{overflow-x:auto;max-width:1280px;margin:auto;padding:0 16px 40px}
+  .cert-ok{color:#2ecc71;font-weight:600}
+  .cert-ko{color:#ff6b6b;font-weight:600}
 </style>
 </head>
 <body>
@@ -28,7 +30,9 @@
     <div class="btns" id="actions" hidden>
       <button class="btn" id="xlsx">Télécharger l'Excel</button>
       <button class="btn cy" id="pdf">Télécharger le PDF des motivations</button>
+      <button class="btn" id="toutVerifier">Vérifier tous les paiements chez FedaPay</button>
     </div>
+    <p id="bilan"></p>
     <p id="msg" class="msg"></p>
   </div>
 </div>
@@ -37,17 +41,19 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script type="module">
-import { app, db } from "./firebase-config.js";
+import { app, db, functions } from "./firebase-config.js";
+import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { telechargerRecu } from "./recu.js?v=6";
-let RECUS = [];
+let RECUS = [], LIGNES = [];
+const certifierPaiement = httpsCallable(functions, 'certifierPaiement');
 
 const auth = getAuth(app);
 const $ = id => document.getElementById(id);
 const msg = $('msg');
 const stamp = () => new Date().toISOString().slice(0, 10);
-const HEAD = ['Date', 'Nom', 'Prénom', 'Classe', 'Âge', 'Ordinateur', 'Kit Arduino', 'Code', 'Paiement', 'N° reçu', 'Motivation'];
+const HEAD = ['Date', 'Nom', 'Prénom', 'Classe', 'Âge', 'Ordinateur', 'Kit Arduino', 'Code', 'Paiement', 'Montant', 'Payé le', 'Réf. FedaPay', 'N° reçu', 'Certification', 'Motivation'];
 const PAIE = { paye: 'Payé', en_attente: 'En attente' };
 // jsPDF (polices standard) : on remplace les caractères hors Latin-1
 const P = s => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
@@ -77,13 +83,20 @@ async function load() {
       return { 'Date': dt, 'Nom': r.nom, 'Prénom': r.prenom, 'Classe': r.statut ? `${r.classe} (${r.statut})` : r.classe, 'Âge': r.age,
                'Ordinateur': r.ordinateur, 'Kit Arduino': r.arduino,
                'Code': r.code ? r.code.replace(/^FT/, 'FT-') : '', 'Paiement': PAIE[r.paiement] || 'Non demandé',
-               'N° reçu': r.recu_numero || '', 'Motivation': r.motivation,
+               'Montant': r.paiement === 'paye' ? r.paiement_montant + ' FCFA' : '',
+               'Payé le': r.paiement_date && r.paiement_date.toDate ? r.paiement_date.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '',
+               'Réf. FedaPay': r.paiement_reference || '',
+               'N° reçu': r.recu_numero || '', 'Certification': '', 'Motivation': r.motivation,
+               _id: d.id, _tx: !!r.paiement_transaction_id,
                _recu: r.paiement === 'paye' ? {
                  numero: r.recu_numero, nom: r.nom, prenom: r.prenom, classe: r.statut ? `${r.classe} (${r.statut})` : r.classe,
                  code: r.code || '', montant: r.paiement_montant, date: r.paiement_date && r.paiement_date.toDate ? r.paiement_date.toDate().toISOString() : null,
                  reference: r.paiement_reference || '', mode: r.paiement_mode || '' } : null };
     });
     msg.textContent = data.length + ' inscription(s).'; msg.classList.add('ok');
+    const payes = data.filter(r => r._recu);
+    const total = payes.reduce((a, r) => a + (Number(r._recu.montant) || 0), 0);
+    $('bilan').textContent = `${payes.length} payé(s), ${data.length - payes.length} non payé(s), ${total.toLocaleString('fr-FR')} FCFA encaissés.`;
     show(data);
     return data;
   } catch (e) {
@@ -98,22 +111,52 @@ function show(data) {
   if (!data.length) { t.innerHTML = ''; return; }
   const cols = HEAD.filter(c => c !== 'Motivation');
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  RECUS = data.map(r => r._recu);
+  RECUS = data.map(r => r._recu); LIGNES = data;
   t.innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '<th>Reçu</th></tr>' +
-    data.map((r, i) => '<tr>' + cols.map(c => `<td>${esc(r[c])}</td>`).join('') +
+    data.map((r, i) => '<tr>' + cols.map(c => c === 'Certification'
+        ? `<td id="cert${i}">${r._tx ? `<button class="btn btn-sm" data-cert="${i}">Vérifier</button>` : ''}</td>`
+        : `<td>${esc(r[c])}</td>`).join('') +
       `<td>${r._recu ? `<button class="btn btn-sm" data-recu="${i}">PDF</button>` : ''}</td></tr>`).join('');
 }
+
+// Certification : le serveur relit le paiement chez FedaPay à l'instant même.
+async function certifier(i) {
+  const cell = $('cert' + i); if (!cell || !LIGNES[i]) return;
+  cell.textContent = 'Vérification…';
+  try {
+    const { data: c } = await certifierPaiement({ inscriptionId: LIGNES[i]._id });
+    const span = document.createElement('span');
+    if (c.certifie) {
+      const quand = c.paye_le ? new Date(c.paye_le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      span.className = 'cert-ok';
+      span.textContent = `Certifié par FedaPay : ${c.montant} FCFA, réf. ${c.reference}${quand ? ', ' + quand : ''}`;
+    } else {
+      span.className = 'cert-ko';
+      span.textContent = 'Non certifié : ' + c.motif;
+    }
+    LIGNES[i]['Certification'] = span.textContent;
+    cell.replaceChildren(span);
+  } catch (e) {
+    cell.textContent = e.code === 'functions/permission-denied' ? 'Accès refusé' : 'Erreur, réessaie';
+  }
+}
 document.getElementById('tbl').addEventListener('click', e => {
-  const i = e.target.dataset && e.target.dataset.recu;
-  if (i !== undefined && RECUS[i]) telechargerRecu(RECUS[i]);
+  const d = e.target.dataset || {};
+  if (d.recu !== undefined && RECUS[d.recu]) telechargerRecu(RECUS[d.recu]);
+  if (d.cert !== undefined) certifier(Number(d.cert));
 });
+$('toutVerifier').onclick = async () => {
+  const btn = $('toutVerifier'); btn.disabled = true;
+  for (let i = 0; i < LIGNES.length; i++) if (LIGNES[i]._tx) await certifier(i);
+  btn.disabled = false;
+};
 
 // neutralise les formules dans Excel (=, +, -, @ en début de cellule)
 const safe = v => typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v;
 
 $('xlsx').onclick = async () => {
   const data = await load(); if (!data.length) return;
-  const rows = data.map(({ Motivation, _recu, ...r }) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, safe(v)])));
+  const rows = data.map(({ Motivation, _recu, _id, _tx, Certification, ...r }) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, safe(v)])));
   const ws = XLSX.utils.json_to_sheet(rows);
   ws['!cols'] = Object.keys(rows[0]).map(() => ({ wch: 18 }));
   const wb = XLSX.utils.book_new();
