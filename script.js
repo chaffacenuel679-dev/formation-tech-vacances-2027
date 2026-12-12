@@ -1,7 +1,7 @@
 import { db, functions } from "./firebase-config.js";
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
-import { telechargerRecu } from "./recu.js";
+import { telechargerRecu } from "./recu.js?v=6";
 
 const creerPaiement = httpsCallable(functions, 'creerPaiement');
 const etatInscription = httpsCallable(functions, 'etatInscription');
@@ -176,5 +176,27 @@ async function verifierRetour() {
   info("Ton paiement n'est pas encore confirmé. Reviens dans quelques minutes : ton reçu sera disponible ici.", 'err');
   return false;
 }
+
+// ---------- Vérifier un reçu (contre les faux reçus) ----------
+const verifierRecu = httpsCallable(functions, 'verifierRecu');
+$('verifForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, msg = $('verifMsg'), btn = $('verifBtn');
+  const dire = (t, type) => { msg.textContent = t; msg.className = 'msg' + (type ? ' ' + type : ''); };
+  if (!f.checkValidity()) { f.reportValidity(); return; }
+  btn.disabled = true; dire('Vérification…');
+  try {
+    const { data } = await verifierRecu({ numero: f.numero.value, code: f.code.value });
+    if (data.valide) {
+      const d = new Date(data.date);
+      dire(`Reçu authentique : ${data.numero}, ${data.prenom} ${data.nom} (${data.classe}), ${data.montant} FCFA payés le ${d.toLocaleDateString('fr-FR')}.`, 'ok');
+    } else {
+      dire("Reçu introuvable : il est faux, modifié, ou le numéro et le code ne vont pas ensemble.", 'err');
+    }
+  } catch (err) {
+    console.error(err);
+    dire(err.code === 'functions/invalid-argument' ? err.message : 'Vérification impossible pour le moment. Réessaie.', 'err');
+  } finally { btn.disabled = false; }
+});
 
 afficherMoi().then(verifierRetour);

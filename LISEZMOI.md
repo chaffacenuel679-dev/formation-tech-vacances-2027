@@ -6,7 +6,7 @@ Site d'information et d'inscription de la formation (du 15 juillet au 15 août 2
 - `admin.html` : l'espace administrateur (connexion Google) pour télécharger l'Excel des inscrits et le PDF des motivations.
 - `firebase-config.js` : la configuration du projet Firebase `formation-tech-vacances-2027`.
 - `firestore.rules` : les règles de sécurité de la base (copie de celles appliquées dans la console Firebase).
-- `functions/` : les Cloud Functions du paiement FedaPay (`creerPaiement`, `etatInscription` et `webhookFedapay`).
+- `functions/` : les Cloud Functions du paiement FedaPay (`creerPaiement`, `etatInscription`, `webhookFedapay` et `verifierRecu`).
 - `recu.js` : la création du reçu PDF (utilisée par le site et par l'espace admin).
 - `videos/` : la vidéo promo et la vidéo de présentation.
 
@@ -32,6 +32,22 @@ Le bouton appelle la fonction `creerPaiement`, qui crée la transaction chez Fed
 **Reçu.** De retour sur le site après le paiement, l'inscrit voit la vérification puis le bouton « Télécharger mon reçu » (PDF : numéro, nom, classe, code, date, moyen de paiement, référence FedaPay, montant). Il peut le retélécharger plus tard avec son code et son nom (fonction `etatInscription`). Dans l'espace admin : colonnes Code, Paiement et N° reçu, et un bouton « PDF » pour retélécharger le reçu de chaque inscrit payé.
 
 Les inscriptions faites avant cette version n'ont pas de code : elles ne peuvent payer que depuis le téléphone utilisé pour s'inscrire, sinon il faut les réinscrire.
+
+### Protection contre la triche
+| Tentative | Ce qui la bloque |
+|---|---|
+| Se marquer « payé » soi-même depuis le navigateur | Les règles Firestore imposent `en_attente` à l'inscription et interdisent toute modification. Seule la Cloud Function écrit « payé ». |
+| Envoyer un faux avis de paiement (faux webhook) | La signature FedaPay est vérifiée, puis la transaction est relue directement chez FedaPay avec la clé secrète. |
+| Payer moins de 5 000 FCFA | Le montant est fixé par le serveur et revérifié à la confirmation (exactement 5 000). |
+| Utiliser le paiement d'un autre élève | Chaque transaction porte l'identifiant de son inscription, posé par le serveur. Elle ne peut confirmer que celle-là. |
+| Trafiquer l'adresse de retour (`?status=approved`) | Le site ne croit pas l'adresse : il attend la confirmation du serveur. |
+| Fabriquer ou modifier un reçu PDF | Rubrique « Vérifier un reçu » sur le site (numéro + code) : seul un reçu enregistré passe. |
+| Payer deux fois par erreur (deux onglets) | Le serveur reprend la transaction en attente au lieu d'en créer une nouvelle, et refuse de payer une inscription déjà payée. |
+| Webhook en retard ou perdu | À chaque vérification, le serveur interroge FedaPay lui-même et confirme si le paiement est passé. |
+
+À la porte de la formation, vérifie chaque reçu dans « Vérifier un reçu » ou dans l'espace admin (colonne « N° reçu »). Ne te fie pas à une capture d'écran.
+
+Option conseillée en plus : activer **Firebase App Check** (reCAPTCHA) pour que seules les pages du site puissent appeler les fonctions.
 
 ### Mise en place (mode test d'abord)
 Prérequis : le projet Firebase doit être au **plan Blaze** (obligatoire pour les Cloud Functions), et la Firebase CLI installée (`npm install -g firebase-tools`, puis `firebase login`).

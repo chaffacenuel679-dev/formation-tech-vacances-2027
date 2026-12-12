@@ -7,7 +7,7 @@
 <meta name="description" content="Initiation à l'informatique, la programmation, la robotique et l'intelligence artificielle, du 15 juillet au 15 août 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -158,6 +158,17 @@
       </div>
     </form>
     <p id="payMsg" class="msg" role="status"></p>
+
+    <form id="verifForm" class="form pay" novalidate>
+      <h3>Vérifier un reçu</h3>
+      <p>Pour l'organisateur : un reçu est authentique seulement si cette vérification le confirme. Un PDF modifié ou fabriqué ne passe pas.</p>
+      <div class="row">
+        <label>Numéro du reçu<input name="numero" placeholder="REC-2027-0001" required autocomplete="off" autocapitalize="characters"></label>
+        <label>Code d'inscription<input name="code" placeholder="FT-XXXXXX" required autocomplete="off" autocapitalize="characters"></label>
+      </div>
+      <div class="btns"><button class="btn btn-ghost" type="submit" id="verifBtn">Vérifier</button></div>
+      <p id="verifMsg" class="msg" role="status"></p>
+    </form>
   </div>
 </section>
 
@@ -166,6 +177,6 @@
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script type="module" src="script.js?v=5"></script>
+<script type="module" src="script.js?v=6"></script>
 </body>
 </html>

@@ -55,7 +55,8 @@ export function telechargerRecu(r) {
   doc.setTextColor(0); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
   doc.text(P("L'organisateur : Cénuel CHAFFA"), W - M, y, { align: 'right' });
   doc.setTextColor(140); doc.setFontSize(8);
-  doc.text(P('Conserve ce reçu : il prouve le paiement de tes frais de formation.'), M, 198);
+  doc.text(P('Conserve ce reçu : il prouve le paiement de tes frais de formation.'), M, 194);
+  doc.text(P('Authenticité : vérifiable sur le site, rubrique « Vérifier un reçu » (numéro + code).'), M, 198);
 
   doc.save(`recu_${(r.numero || 'paiement').toLowerCase()}.pdf`);
 }

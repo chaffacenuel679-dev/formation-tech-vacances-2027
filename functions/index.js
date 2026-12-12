@@ -2,6 +2,12 @@
 // - creerPaiement : crée la transaction chez FedaPay (montant fixé ici, côté serveur) et renvoie le lien de paiement.
 //   Utilisable à tout moment tant que l'inscription n'est pas payée (juste après l'inscription ou plus tard avec le code).
 // - etatInscription : dit si une inscription est payée et, si oui, renvoie les informations du reçu.
+//   Si le webhook n'est pas encore arrivé, elle demande elle-même à FedaPay l'état du paiement.
+// - verifierRecu : permet à l'organisateur (ou à n'importe qui) de vérifier qu'un reçu est authentique.
+//
+// Règle de sécurité : seul le serveur décide qu'une inscription est payée, et seulement après avoir
+// relu la transaction directement chez FedaPay (statut payé, montant exact, bonne inscription).
+// Rien de ce que le navigateur envoie ne peut marquer une inscription comme payée.
 // - webhookFedapay : FedaPay l'appelle quand un paiement change d'état ; la fonction vérifie la signature,
 //   relit la transaction chez FedaPay, marque l'inscription « paye » et lui attribue un numéro de reçu.
 
@@ -68,9 +74,63 @@ function recuDe(snap) {
   };
 }
 
-exports.etatInscription = onCall(async (request) => {
-  const snap = await trouverInscription(request.data);
-  const d = snap.data();
+
+// Vérifie une transaction relue chez FedaPay et, si tout est correct, marque l'inscription payée
+// et lui donne un numéro de reçu. Renvoie true si l'inscription est (désormais) payée.
+async function confirmer(t, inscriptionAttendue) {
+  const inscriptionId = t.custom_metadata && t.custom_metadata.inscription_id;
+  if (!t.wasPaid() || t.amount !== MONTANT || typeof inscriptionId !== "string"
+      || (inscriptionAttendue && inscriptionId !== inscriptionAttendue)) {
+    logger.warn("Transaction refusée", { id: t.id, status: t.status, amount: t.amount, inscriptionId });
+    return false;
+  }
+  const ref = db.collection("inscriptions").doc(inscriptionId);
+  const compteur = db.collection("compteurs").doc("recus");
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new Error("Inscription introuvable : " + inscriptionId);
+    const d = snap.data();
+    if (d.paiement === "paye") {
+      // Déjà payée. Si c'est une autre transaction, la personne a payé deux fois : à rembourser à la main.
+      if (d.paiement_transaction_id !== t.id) logger.error("Double paiement à vérifier", { inscriptionId, transactionId: t.id });
+      return;
+    }
+    const c = await tx.get(compteur);
+    const n = (c.exists ? c.data().dernier : 0) + 1;
+    tx.set(compteur, { dernier: n });
+    tx.update(ref, {
+      paiement: "paye",
+      paiement_montant: t.amount,
+      paiement_transaction_id: t.id,
+      paiement_reference: t.reference || "",
+      paiement_mode: t.mode || "",
+      paiement_date: FieldValue.serverTimestamp(),
+      recu_numero: `REC-2027-${String(n).padStart(4, "0")}`,
+    });
+  });
+  return true;
+}
+
+// Relit chez FedaPay la dernière transaction créée pour cette inscription (null si aucune ou erreur).
+async function derniereTransaction(d) {
+  if (!d.paiement_transaction_id) return null;
+  try {
+    configurerFedapay();
+    return await Transaction.retrieve(d.paiement_transaction_id);
+  } catch (err) {
+    logger.error("Lecture de la transaction FedaPay impossible", err);
+    return null;
+  }
+}
+
+exports.etatInscription = onCall({ secrets: [FEDAPAY_SECRET_KEY] }, async (request) => {
+  let snap = await trouverInscription(request.data);
+  let d = snap.data();
+  if (d.paiement !== "paye") {
+    // Le webhook peut avoir du retard : on demande directement à FedaPay.
+    const t = await derniereTransaction(d);
+    if (t && await confirmer(t, snap.id)) { snap = await snap.ref.get(); d = snap.data(); }
+  }
   if (d.paiement === "paye") return { statut: "paye", inscriptionId: snap.id, prenom: d.prenom, recu: recuDe(snap) };
   return { statut: "en_attente", inscriptionId: snap.id, prenom: d.prenom, code: d.code || "" };
 });
@@ -78,7 +138,18 @@ exports.etatInscription = onCall(async (request) => {
 exports.creerPaiement = onCall({ secrets: [FEDAPAY_SECRET_KEY] }, async (request) => {
   const snap = await trouverInscription(request.data);
   const insc = snap.data();
-  if (insc.paiement === "paye") throw new HttpsError("already-exists", "Cette inscription est déjà payée. Tu peux télécharger ton reçu.");
+  const dejaPaye = () => new HttpsError("already-exists", "Cette inscription est déjà payée. Tu peux télécharger ton reçu.");
+  if (insc.paiement === "paye") throw dejaPaye();
+
+  // Une transaction existe déjà : si elle est payée, on la confirme ; si elle attend encore,
+  // on renvoie vers la même (évite de payer deux fois avec deux onglets ouverts).
+  const ancienne = await derniereTransaction(insc);
+  if (ancienne) {
+    if (await confirmer(ancienne, snap.id)) throw dejaPaye();
+    if (ancienne.status === "pending") {
+      try { return { url: (await ancienne.generateToken()).url }; } catch (err) { logger.warn("Jeton impossible, nouvelle transaction", err.message); }
+    }
+  }
 
   configurerFedapay();
   try {
@@ -120,40 +191,26 @@ exports.webhookFedapay = onRequest({ secrets: [FEDAPAY_SECRET_KEY, FEDAPAY_WEBHO
 
     // On ne fait pas confiance au contenu du webhook seul : on relit la transaction chez FedaPay.
     configurerFedapay();
-    const t = await Transaction.retrieve(transactionId);
-    const inscriptionId = t.custom_metadata && t.custom_metadata.inscription_id;
-    if (!t.wasPaid() || t.amount !== MONTANT || typeof inscriptionId !== "string") {
-      logger.warn("Transaction ignorée", { transactionId, status: t.status, amount: t.amount, inscriptionId });
-      res.json({ recu: true });
-      return;
-    }
-
-    const ref = db.collection("inscriptions").doc(inscriptionId);
-    const compteur = db.collection("compteurs").doc("recus");
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw new Error("Inscription introuvable : " + inscriptionId);
-      if (snap.data().paiement === "paye") {
-        // Déjà payée. Si c'est une autre transaction, la personne a payé deux fois : à rembourser à la main.
-        if (snap.data().paiement_transaction_id !== t.id) logger.error("Double paiement à vérifier", { inscriptionId, transactionId: t.id });
-        return;
-      }
-      const c = await tx.get(compteur);
-      const n = (c.exists ? c.data().dernier : 0) + 1;
-      tx.set(compteur, { dernier: n });
-      tx.update(ref, {
-        paiement: "paye",
-        paiement_montant: t.amount,
-        paiement_transaction_id: t.id,
-        paiement_reference: t.reference || "",
-        paiement_mode: t.mode || "",
-        paiement_date: FieldValue.serverTimestamp(),
-        recu_numero: `REC-2027-${String(n).padStart(4, "0")}`,
-      });
-    });
+    await confirmer(await Transaction.retrieve(transactionId));
     res.json({ recu: true });
   } catch (err) {
     logger.error("Traitement du webhook impossible", err);
     res.status(500).send("Erreur"); // FedaPay réessaiera plus tard
   }
+});
+
+// Vérifier un reçu : numéro de reçu + code d'inscription. Répond si le reçu existe vraiment
+// et à qui il appartient. Un reçu modifié ou inventé ne passe pas.
+exports.verifierRecu = onCall(async (request) => {
+  const data = request.data || {};
+  const numero = String(data.numero || "").toUpperCase().replace(/\s/g, "");
+  const code = String(data.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^REC-2027-\d{4,}$/.test(numero) || !/^FT[A-Z0-9]{6}$/.test(code)) {
+    throw new HttpsError("invalid-argument", "Indique le numéro du reçu (REC-2027-XXXX) et le code d'inscription.");
+  }
+  const res = await db.collection("inscriptions").where("recu_numero", "==", numero).limit(2).get();
+  const doc = res.docs.find((x) => x.data().code === code && x.data().paiement === "paye");
+  if (!doc) return { valide: false };
+  const r = recuDe(doc);
+  return { valide: true, numero: r.numero, prenom: r.prenom, nom: r.nom, classe: r.classe, montant: r.montant, date: r.date };
 });

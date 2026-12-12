@@ -80,3 +80,4 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 .btn-ghost{background:transparent;color:var(--muted);border:1px solid #ffffff33}
 .codebox{background:var(--card);border:2px dashed var(--orange);border-radius:18px;padding:22px;max-width:720px;margin-top:20px;display:grid;gap:12px}
 .codebox .code{font-size:1.8rem;font-weight:800;letter-spacing:.12em;color:var(--orange)}
+.pay h3{margin:0 0 .3em}
