@@ -4,6 +4,10 @@
 //   export const API_URL = "https://formation-tech-vacances-2027.vercel.app";
 export const API_URL = "";
 
+// Mettre à true seulement quand la partie serveur est déployée (Firebase Blaze ou Vercel).
+// Tant que c'est false, le site cache tout ce qui concerne le paiement : les inscriptions marchent normalement.
+export const PAIEMENT_ACTIF = false;
+
 import { functions } from "./firebase-config.js";
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 

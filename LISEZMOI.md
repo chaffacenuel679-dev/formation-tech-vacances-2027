@@ -63,6 +63,11 @@ Les inscriptions faites avant cette version n'ont pas de code : elles ne peuvent
 
 Option conseillée en plus : activer **Firebase App Check** (reCAPTCHA) pour que seules les pages du site puissent appeler les fonctions.
 
+### Activer le paiement sur le site
+Dans `api-client.js`, `PAIEMENT_ACTIF = false` cache tout ce qui concerne le paiement (boutons, rubrique « Payer », vérifications admin). Les inscriptions et le lieu marchent quand même. Une fois la partie serveur déployée et testée, mettre `PAIEMENT_ACTIF = true`.
+
+Important : avant de mettre ce site en ligne, publier les règles de `firestore.rules` dans la console Firebase (Firestore Database > Règles). Les anciennes règles refusent les nouveaux champs `paiement` et `code`, donc les inscriptions échoueraient.
+
 ### Deux façons d'héberger la partie serveur
 Le site reste sur GitHub Pages dans les deux cas. Seule la petite partie serveur (clé secrète FedaPay, webhook, reçus) change de place.
 

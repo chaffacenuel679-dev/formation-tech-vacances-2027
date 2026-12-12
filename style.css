@@ -84,3 +84,5 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 .lieu-hero{margin:-14px 0 24px;color:var(--muted)}
 .lieu-hero strong{color:var(--txt)}
 #form .btns{margin-top:6px}
+.sans-paiement [data-paiement]{display:none !important}
+.sans-paiement #submit{background:var(--orange);color:#1a0d00;border:0}

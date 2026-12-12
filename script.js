@@ -1,11 +1,17 @@
 import { db } from "./firebase-config.js";
 import { collection, addDoc, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { appel } from "./api-client.js?v=7";
+import { appel, PAIEMENT_ACTIF } from "./api-client.js?v=9";
 import { telechargerRecu } from "./recu.js?v=6";
 
 const creerPaiement = appel('creerPaiement');
 const etatInscription = appel('etatInscription');
 const $ = id => document.getElementById(id);
+
+// Paiement pas encore branché : on cache tout ce qui concerne le paiement.
+if (!PAIEMENT_ACTIF) {
+  document.body.classList.add('sans-paiement');
+  document.getElementById('submit').textContent = 'Envoyer mon inscription';
+}
 
 // ---------- Inscription ----------
 const form = $('form');
@@ -68,11 +74,16 @@ form.addEventListener('submit', async (e) => {
     t1.textContent = `Merci ${data.prenom}, ton inscription est enregistrée ! Note bien ton code d'inscription :`;
     const c = document.createElement('div'); c.className = 'code'; c.textContent = joli(data.code);
     const t2 = document.createElement('p');
-    t2.textContent = "Avec ce code et ton nom, tu peux payer tes frais et télécharger ton reçu à tout moment, depuis n'importe quel téléphone.";
-    const go = document.createElement('a'); go.href = '#payer'; go.className = 'btn'; go.textContent = 'Payer 5 000 FCFA maintenant';
-    box.append(t1, c, t2, go);
-    afficherMoi();
-    if (veutPayer) {
+    t2.textContent = PAIEMENT_ACTIF
+      ? "Avec ce code et ton nom, tu peux payer tes frais et télécharger ton reçu à tout moment, depuis n'importe quel téléphone."
+      : "Garde bien ce code : il te servira pour payer tes frais (5 000 FCFA) dès que le paiement en ligne sera ouvert.";
+    box.append(t1, c, t2);
+    if (PAIEMENT_ACTIF) {
+      const go = document.createElement('a'); go.href = '#payer'; go.className = 'btn'; go.textContent = 'Payer 5 000 FCFA maintenant';
+      box.append(go);
+    }
+    if (PAIEMENT_ACTIF) afficherMoi();
+    if (veutPayer && PAIEMENT_ACTIF) {
       // Inscription enregistrée : on part directement vers la page de paiement FedaPay.
       const p = document.createElement('p'); p.className = 'msg'; p.textContent = 'Ouverture de la page de paiement…';
       box.append(p);
@@ -219,4 +230,4 @@ getDoc(doc(db, 'parametres', 'site')).then(snap => {
   if (lieu) document.querySelectorAll('.lieu-txt').forEach(el => { el.textContent = lieu; });
 }).catch(err => console.error(err));
 
-afficherMoi().then(verifierRetour);
+if (PAIEMENT_ACTIF) afficherMoi().then(verifierRetour);

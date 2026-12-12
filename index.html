@@ -7,7 +7,7 @@
 <meta name="description" content="Initiation à l'informatique, la programmation, la robotique et l'intelligence artificielle, du 15 juillet au 15 août 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -17,7 +17,7 @@
     <a href="#projet">Le projet</a>
     <a href="#domaines">Domaines</a>
     <a href="#organisation">Organisation</a>
-    <a href="#payer">Payer</a>
+    <a href="#payer" data-paiement>Payer</a>
     <a href="#inscription" class="btn btn-sm">S'inscrire</a>
   </nav>
 </header>
@@ -85,7 +85,7 @@
       <div><small>Lieu</small><strong class="lieu-txt">Collège privé CMC</strong></div>
       <div class="price"><small>Frais de formation</small><strong>5 000 FCFA</strong></div>
     </div>
-    <p><a href="#payer" class="btn">Payer mes frais</a></p>
+    <p data-paiement><a href="#payer" class="btn">Payer mes frais</a></p>
     <p class="note">Une pédagogie fondée sur la pratique : à chaque séance, de nouvelles notions, des exercices et de petits défis.</p>
   </div>
 </section>
@@ -128,17 +128,17 @@
       </label>
 
       <div class="btns">
-        <button class="btn" type="submit" id="submitPay">S'inscrire et payer 5 000 FCFA</button>
+        <button class="btn" type="submit" id="submitPay" data-paiement>S'inscrire et payer 5 000 FCFA</button>
         <button class="btn btn-ghost" type="submit" id="submit">S'inscrire, payer plus tard</button>
       </div>
-      <p class="note">Paiement sécurisé par FedaPay : MTN MoMo, Moov Money, Celtiis ou carte bancaire.</p>
+      <p class="note" data-paiement>Paiement sécurisé par FedaPay : MTN MoMo, Moov Money, Celtiis ou carte bancaire.</p>
       <p id="msg" class="msg" role="status"></p>
     </form>
     <div id="codeBox" class="codebox" hidden></div>
   </div>
 </section>
 
-<section id="payer" class="alt">
+<section id="payer" class="alt" data-paiement>
   <div class="wrap">
     <h2>Payer mes frais / mon reçu</h2>
     <p>Frais de formation : <strong>5 000 FCFA</strong>. Paiement sécurisé par <strong>FedaPay</strong> : MTN MoMo, Moov Money, Celtiis ou carte bancaire. Une fois le paiement confirmé, tu peux télécharger ton reçu ici.</p>
@@ -183,6 +183,6 @@
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script type="module" src="script.js?v=8"></script>
+<script type="module" src="script.js?v=9"></script>
 </body>
 </html>
