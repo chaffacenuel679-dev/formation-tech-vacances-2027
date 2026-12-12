@@ -1,11 +1,45 @@
-import { db } from "./firebase-config.js";
+import { db, functions } from "./firebase-config.js";
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+
+const creerPaiement = httpsCallable(functions, 'creerPaiement');
 
 const form = document.getElementById('form');
 const msg = document.getElementById('msg');
 const classe = document.getElementById('classe');
 const statutWrap = document.getElementById('statutWrap');
 const statut = statutWrap.querySelector('input');
+const payWrap = document.getElementById('payWrap');
+const payBtn = document.getElementById('pay');
+let inscriptionId = null;
+
+// Retour depuis la page de paiement FedaPay : on informe, la confirmation réelle vient du serveur.
+const retour = new URLSearchParams(location.search);
+if (retour.get('paiement') === 'retour') {
+  const ok = retour.get('status') === 'approved';
+  msg.textContent = ok
+    ? 'Merci ! Ton paiement est en cours de vérification. Ton inscription sera confirmée dès sa réception.'
+    : "Le paiement n'a pas abouti. Tu peux réessayer ou nous contacter.";
+  msg.className = 'msg ' + (ok ? 'ok' : 'err');
+  document.getElementById('inscription').scrollIntoView();
+  history.replaceState(null, '', location.pathname + '#inscription');
+}
+
+payBtn.addEventListener('click', async () => {
+  if (!inscriptionId) return;
+  payBtn.disabled = true;
+  msg.className = 'msg';
+  msg.textContent = 'Ouverture de la page de paiement…';
+  try {
+    const { data } = await creerPaiement({ inscriptionId });
+    location.href = data.url;
+  } catch (err) {
+    console.error(err);
+    msg.textContent = err.message || "Le paiement n'a pas pu démarrer. Réessaie.";
+    msg.classList.add('err');
+    payBtn.disabled = false;
+  }
+});
 
 classe.addEventListener('change', () => {
   const nonEleve = classe.value === 'Non élève';
@@ -32,16 +66,20 @@ form.addEventListener('submit', async (e) => {
     ordinateur: f.ordinateur,
     arduino: f.arduino,
     motivation: f.motivation.trim().slice(0, 2000),
-    date: serverTimestamp()
+    date: serverTimestamp(),
+    paiement: 'en_attente'
   };
   const btn = document.getElementById('submit');
   btn.disabled = true;
   msg.textContent = 'Envoi en cours…';
   try {
-    await addDoc(collection(db, 'inscriptions'), data);
+    const ref = await addDoc(collection(db, 'inscriptions'), data);
+    inscriptionId = ref.id;
     form.reset();
     statutWrap.hidden = true; statut.required = false;
-    msg.textContent = `Merci ${data.prenom}, ton inscription est enregistrée !`;
+    form.hidden = true;
+    payWrap.hidden = false;
+    msg.textContent = `Merci ${data.prenom}, ton inscription est enregistrée ! Il reste à payer les frais de 5 000 FCFA.`;
     msg.classList.add('ok');
   } catch (err) {
     console.error(err);

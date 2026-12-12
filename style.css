@@ -73,3 +73,5 @@ legend{font-weight:600;margin-bottom:8px;width:100%}
 footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px solid #ffffff14;font-size:.9rem}
 
 [hidden]{display:none !important}
+
+.pay{display:grid;gap:12px;justify-items:start;margin-top:10px}
