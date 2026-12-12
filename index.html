@@ -7,7 +7,7 @@
 <meta name="description" content="Initiation à l'informatique, la programmation, la robotique et l'intelligence artificielle, du 15 juillet au 15 août 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -32,6 +32,7 @@
         <div class="arrow">→</div>
         <div><strong>15 août 2027</strong><small>fin</small></div>
       </div>
+      <p class="lieu-hero">📍 Lieu : <strong class="lieu-txt">Collège privé CMC</strong></p>
       <a href="#inscription" class="btn">Je m'inscris</a>
     </div>
     <video src="videos/promo.mp4" poster="videos/promo.jpg" controls playsinline preload="metadata"></video>
@@ -81,6 +82,7 @@
       <div><small>Période</small><strong>15 juillet – 15 août 2027</strong></div>
       <div><small>Durée</small><strong>1 mois</strong></div>
       <div><small>Fréquence</small><strong>2 séances / semaine</strong></div>
+      <div><small>Lieu</small><strong class="lieu-txt">Collège privé CMC</strong></div>
       <div class="price"><small>Frais de formation</small><strong>5 000 FCFA</strong></div>
     </div>
     <p><a href="#payer" class="btn">Payer mes frais</a></p>
@@ -125,7 +127,11 @@
         <textarea name="motivation" rows="5" required maxlength="2000"></textarea>
       </label>
 
-      <button class="btn" type="submit" id="submit">Envoyer mon inscription</button>
+      <div class="btns">
+        <button class="btn" type="submit" id="submitPay">S'inscrire et payer 5 000 FCFA</button>
+        <button class="btn btn-ghost" type="submit" id="submit">S'inscrire, payer plus tard</button>
+      </div>
+      <p class="note">Paiement sécurisé par FedaPay : MTN MoMo, Moov Money, Celtiis ou carte bancaire.</p>
       <p id="msg" class="msg" role="status"></p>
     </form>
     <div id="codeBox" class="codebox" hidden></div>
@@ -177,6 +183,6 @@
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script type="module" src="script.js?v=7"></script>
+<script type="module" src="script.js?v=8"></script>
 </body>
 </html>

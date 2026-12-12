@@ -1,5 +1,5 @@
 import { db } from "./firebase-config.js";
-import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { collection, addDoc, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { appel } from "./api-client.js?v=7";
 import { telechargerRecu } from "./recu.js?v=6";
 
@@ -51,8 +51,9 @@ form.addEventListener('submit', async (e) => {
     paiement: 'en_attente',
     code: nouveauCode()
   };
-  const btn = $('submit');
-  btn.disabled = true;
+  const veutPayer = e.submitter && e.submitter.id === 'submitPay';
+  const btn = $('submit'), btnPay = $('submitPay');
+  btn.disabled = btnPay.disabled = true;
   msg.textContent = 'Envoi en cours…';
   try {
     const ref = await addDoc(collection(db, 'inscriptions'), data);
@@ -71,12 +72,25 @@ form.addEventListener('submit', async (e) => {
     const go = document.createElement('a'); go.href = '#payer'; go.className = 'btn'; go.textContent = 'Payer 5 000 FCFA maintenant';
     box.append(t1, c, t2, go);
     afficherMoi();
+    if (veutPayer) {
+      // Inscription enregistrée : on part directement vers la page de paiement FedaPay.
+      const p = document.createElement('p'); p.className = 'msg'; p.textContent = 'Ouverture de la page de paiement…';
+      box.append(p);
+      try {
+        const { data: d } = await creerPaiement({ inscriptionId: ref.id });
+        location.href = d.url;
+      } catch (err) {
+        console.error(err);
+        p.className = 'msg err';
+        p.textContent = (err.message || "Le paiement n'a pas pu démarrer.") + " Ton inscription est bien enregistrée : réessaie avec le bouton ci-dessus.";
+      }
+    }
   } catch (err) {
     console.error(err);
     msg.textContent = "L'envoi a échoué. Vérifie ta connexion et réessaie.";
     msg.classList.add('err');
   } finally {
-    btn.disabled = false;
+    btn.disabled = btnPay.disabled = false;
   }
 });
 
@@ -198,5 +212,11 @@ $('verifForm').addEventListener('submit', async e => {
     dire(err.code === 'functions/invalid-argument' ? err.message : 'Vérification impossible pour le moment. Réessaie.', 'err');
   } finally { btn.disabled = false; }
 });
+
+// ---------- Lieu de la formation (modifiable dans l'espace admin) ----------
+getDoc(doc(db, 'parametres', 'site')).then(snap => {
+  const lieu = snap.exists() && snap.data().lieu;
+  if (lieu) document.querySelectorAll('.lieu-txt').forEach(el => { el.textContent = lieu; });
+}).catch(err => console.error(err));
 
 afficherMoi().then(verifierRetour);

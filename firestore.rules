@@ -33,6 +33,15 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Paramètres du site (lieu de la formation) : tout le monde lit, seul l'administrateur modifie.
+    match /parametres/site {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['lieu', 'maj'])
+        && str(request.resource.data.lieu, 1, 200)
+        && request.resource.data.maj == request.time;
+    }
+
     // compteurs/recus (numérotation des reçus) : écrit uniquement par la Cloud Function.
     match /{document=**} {
       allow read, write: if false;

@@ -18,12 +18,19 @@ Site d'information et d'inscription de la formation (du 15 juillet au 15 août 2
 - Espace admin : `https://chaffacenuel679-dev.github.io/formation-tech-vacances-2027/admin.html`, puis « Se connecter avec Google » avec le compte administrateur.
 - Les inscriptions sont aussi visibles dans la console Firebase > Firestore Database > `inscriptions`.
 
+## Lieu de la formation
+- Le lieu s'affiche en haut de la page et dans « Période et organisation ». Par défaut : Collège privé CMC.
+- Pour le changer : espace admin > « Lieu de la formation » > Enregistrer. Le site affiche le nouveau lieu tout de suite.
+- Il est stocké dans Firestore (`parametres/site`). Tout le monde peut le lire, seul le compte administrateur peut le modifier.
+- Ça marche sur le forfait gratuit Spark, sans serveur. Il faut juste publier les nouvelles règles de `firestore.rules`.
+
 ## Modifier les règles de sécurité
 Console Firebase > Firestore Database > **Règles** : coller le contenu de `firestore.rules`, puis **Publier**.
 
 ## Paiement FedaPay (5 000 FCFA) et reçus
 
 **Payer à tout moment.** À l'inscription, chaque inscrit reçoit un **code d'inscription** (ex. `FT-7KQ2MX`), affiché à l'écran. La section « Payer mes frais / mon reçu » du site est toujours visible :
+- en bas du formulaire, le bouton « S'inscrire et payer 5 000 FCFA » enregistre l'inscription puis ouvre directement la page FedaPay (l'autre bouton permet de payer plus tard) ;
 - sur le téléphone utilisé pour s'inscrire, le site se souvient de l'inscription : un clic sur « Payer 5 000 FCFA » suffit ;
 - depuis n'importe quel autre appareil, l'inscrit tape son code et son nom.
 

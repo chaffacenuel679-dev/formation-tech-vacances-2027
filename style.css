@@ -81,3 +81,6 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 .codebox{background:var(--card);border:2px dashed var(--orange);border-radius:18px;padding:22px;max-width:720px;margin-top:20px;display:grid;gap:12px}
 .codebox .code{font-size:1.8rem;font-weight:800;letter-spacing:.12em;color:var(--orange)}
 .pay h3{margin:0 0 .3em}
+.lieu-hero{margin:-14px 0 24px;color:var(--muted)}
+.lieu-hero strong{color:var(--txt)}
+#form .btns{margin-top:6px}
