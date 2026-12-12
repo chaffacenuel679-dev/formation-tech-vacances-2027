@@ -7,7 +7,7 @@
 <meta name="description" content="Initiation à l'informatique, la programmation, la robotique et l'intelligence artificielle, du 15 juillet au 15 août 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -17,6 +17,7 @@
     <a href="#projet">Le projet</a>
     <a href="#domaines">Domaines</a>
     <a href="#organisation">Organisation</a>
+    <a href="#payer">Payer</a>
     <a href="#inscription" class="btn btn-sm">S'inscrire</a>
   </nav>
 </header>
@@ -82,6 +83,7 @@
       <div><small>Fréquence</small><strong>2 séances / semaine</strong></div>
       <div class="price"><small>Frais de formation</small><strong>5 000 FCFA</strong></div>
     </div>
+    <p><a href="#payer" class="btn">Payer mes frais</a></p>
     <p class="note">Une pédagogie fondée sur la pratique : à chaque séance, de nouvelles notions, des exercices et de petits défis.</p>
   </div>
 </section>
@@ -124,12 +126,38 @@
       </label>
 
       <button class="btn" type="submit" id="submit">Envoyer mon inscription</button>
+      <p id="msg" class="msg" role="status"></p>
     </form>
-    <div id="payWrap" class="pay" hidden>
-      <p>Paiement sécurisé par <strong>FedaPay</strong> : MTN MoMo, Moov Money, Celtiis ou carte bancaire.</p>
-      <button class="btn" type="button" id="pay">Payer 5 000 FCFA</button>
+    <div id="codeBox" class="codebox" hidden></div>
+  </div>
+</section>
+
+<section id="payer" class="alt">
+  <div class="wrap">
+    <h2>Payer mes frais / mon reçu</h2>
+    <p>Frais de formation : <strong>5 000 FCFA</strong>. Paiement sécurisé par <strong>FedaPay</strong> : MTN MoMo, Moov Money, Celtiis ou carte bancaire. Une fois le paiement confirmé, tu peux télécharger ton reçu ici.</p>
+
+    <div id="moi" class="form pay" hidden>
+      <p id="moiTxt"></p>
+      <div class="btns">
+        <button class="btn" type="button" id="payMoi">Payer 5 000 FCFA</button>
+        <button class="btn btn-cy" type="button" id="recuMoi" hidden>Télécharger mon reçu</button>
+        <button class="btn btn-ghost" type="button" id="autre">Ce n'est pas moi</button>
+      </div>
     </div>
-    <p id="msg" class="msg" role="status"></p>
+
+    <form id="payForm" class="form pay" novalidate>
+      <p>Indique le code reçu à l'inscription et ton nom.</p>
+      <div class="row">
+        <label>Code d'inscription<input name="code" placeholder="FT-XXXXXX" required autocomplete="off" autocapitalize="characters"></label>
+        <label>Nom<input name="nom" required autocomplete="family-name"></label>
+      </div>
+      <div class="btns">
+        <button class="btn" type="submit" id="payCode">Payer 5 000 FCFA</button>
+        <button class="btn btn-cy" type="button" id="recuCode">Télécharger mon reçu</button>
+      </div>
+    </form>
+    <p id="payMsg" class="msg" role="status"></p>
   </div>
 </section>
 
@@ -137,6 +165,7 @@
   <p>Formation technologique – Vacances 2027 · Initiée par Cénuel CHAFFA</p>
 </footer>
 
-<script type="module" src="script.js?v=4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module" src="script.js?v=5"></script>
 </body>
 </html>

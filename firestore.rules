@@ -13,9 +13,10 @@ service cloud.firestore {
     }
 
     function validInscription(d) {
-      return d.keys().hasOnly(['nom', 'prenom', 'classe', 'statut', 'age', 'ordinateur', 'arduino', 'motivation', 'date', 'paiement'])
-        && d.keys().hasAll(['nom', 'prenom', 'classe', 'statut', 'age', 'ordinateur', 'arduino', 'motivation', 'date', 'paiement'])
+      return d.keys().hasOnly(['nom', 'prenom', 'classe', 'statut', 'age', 'ordinateur', 'arduino', 'motivation', 'date', 'paiement', 'code'])
+        && d.keys().hasAll(['nom', 'prenom', 'classe', 'statut', 'age', 'ordinateur', 'arduino', 'motivation', 'date', 'paiement', 'code'])
         && d.paiement == 'en_attente'
+        && d.code is string && d.code.matches('^FT[A-HJ-NP-Z2-9]{6}$')
         && str(d.nom, 1, 100) && str(d.prenom, 1, 100) && str(d.classe, 1, 30) && str(d.statut, 0, 100)
         && d.age is int && d.age >= 5 && d.age <= 99
         && d.ordinateur in ['OUI', 'NON'] && d.arduino in ['OUI', 'NON']
@@ -32,6 +33,7 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // compteurs/recus (numérotation des reçus) : écrit uniquement par la Cloud Function.
     match /{document=**} {
       allow read, write: if false;
     }

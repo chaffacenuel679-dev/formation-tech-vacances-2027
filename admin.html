@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Admin – Inscriptions</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
   .box{max-width:560px;margin:40px auto;background:var(--card);padding:24px;border-radius:18px;display:grid;gap:14px}
   .btns{display:flex;flex-wrap:wrap;gap:12px}
@@ -40,12 +40,14 @@
 import { app, db } from "./firebase-config.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { telechargerRecu } from "./recu.js";
+let RECUS = [];
 
 const auth = getAuth(app);
 const $ = id => document.getElementById(id);
 const msg = $('msg');
 const stamp = () => new Date().toISOString().slice(0, 10);
-const HEAD = ['Date', 'Nom', 'Prénom', 'Classe', 'Âge', 'Ordinateur', 'Kit Arduino', 'Paiement', 'Motivation'];
+const HEAD = ['Date', 'Nom', 'Prénom', 'Classe', 'Âge', 'Ordinateur', 'Kit Arduino', 'Code', 'Paiement', 'N° reçu', 'Motivation'];
 const PAIE = { paye: 'Payé', en_attente: 'En attente' };
 // jsPDF (polices standard) : on remplace les caractères hors Latin-1
 const P = s => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
@@ -74,7 +76,12 @@ async function load() {
       const dt = r.date && r.date.toDate ? r.date.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
       return { 'Date': dt, 'Nom': r.nom, 'Prénom': r.prenom, 'Classe': r.statut ? `${r.classe} (${r.statut})` : r.classe, 'Âge': r.age,
                'Ordinateur': r.ordinateur, 'Kit Arduino': r.arduino,
-               'Paiement': PAIE[r.paiement] || 'Non demandé', 'Motivation': r.motivation };
+               'Code': r.code ? r.code.replace(/^FT/, 'FT-') : '', 'Paiement': PAIE[r.paiement] || 'Non demandé',
+               'N° reçu': r.recu_numero || '', 'Motivation': r.motivation,
+               _recu: r.paiement === 'paye' ? {
+                 numero: r.recu_numero, nom: r.nom, prenom: r.prenom, classe: r.statut ? `${r.classe} (${r.statut})` : r.classe,
+                 code: r.code || '', montant: r.paiement_montant, date: r.paiement_date && r.paiement_date.toDate ? r.paiement_date.toDate().toISOString() : null,
+                 reference: r.paiement_reference || '', mode: r.paiement_mode || '' } : null };
     });
     msg.textContent = data.length + ' inscription(s).'; msg.classList.add('ok');
     show(data);
@@ -91,16 +98,22 @@ function show(data) {
   if (!data.length) { t.innerHTML = ''; return; }
   const cols = HEAD.filter(c => c !== 'Motivation');
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  t.innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>' +
-    data.map(r => '<tr>' + cols.map(c => `<td>${esc(r[c])}</td>`).join('') + '</tr>').join('');
+  RECUS = data.map(r => r._recu);
+  t.innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '<th>Reçu</th></tr>' +
+    data.map((r, i) => '<tr>' + cols.map(c => `<td>${esc(r[c])}</td>`).join('') +
+      `<td>${r._recu ? `<button class="btn btn-sm" data-recu="${i}">PDF</button>` : ''}</td></tr>`).join('');
 }
+document.getElementById('tbl').addEventListener('click', e => {
+  const i = e.target.dataset && e.target.dataset.recu;
+  if (i !== undefined && RECUS[i]) telechargerRecu(RECUS[i]);
+});
 
 // neutralise les formules dans Excel (=, +, -, @ en début de cellule)
 const safe = v => typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v;
 
 $('xlsx').onclick = async () => {
   const data = await load(); if (!data.length) return;
-  const rows = data.map(({ Motivation, ...r }) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, safe(v)])));
+  const rows = data.map(({ Motivation, _recu, ...r }) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, safe(v)])));
   const ws = XLSX.utils.json_to_sheet(rows);
   ws['!cols'] = Object.keys(rows[0]).map(() => ({ wch: 18 }));
   const wb = XLSX.utils.book_new();

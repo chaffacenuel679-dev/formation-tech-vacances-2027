@@ -1,51 +1,32 @@
 import { db, functions } from "./firebase-config.js";
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import { telechargerRecu } from "./recu.js";
 
 const creerPaiement = httpsCallable(functions, 'creerPaiement');
+const etatInscription = httpsCallable(functions, 'etatInscription');
+const $ = id => document.getElementById(id);
 
-const form = document.getElementById('form');
-const msg = document.getElementById('msg');
-const classe = document.getElementById('classe');
-const statutWrap = document.getElementById('statutWrap');
+// ---------- Inscription ----------
+const form = $('form');
+const msg = $('msg');
+const classe = $('classe');
+const statutWrap = $('statutWrap');
 const statut = statutWrap.querySelector('input');
-const payWrap = document.getElementById('payWrap');
-const payBtn = document.getElementById('pay');
-let inscriptionId = null;
-
-// Retour depuis la page de paiement FedaPay : on informe, la confirmation réelle vient du serveur.
-const retour = new URLSearchParams(location.search);
-if (retour.get('paiement') === 'retour') {
-  const ok = retour.get('status') === 'approved';
-  msg.textContent = ok
-    ? 'Merci ! Ton paiement est en cours de vérification. Ton inscription sera confirmée dès sa réception.'
-    : "Le paiement n'a pas abouti. Tu peux réessayer ou nous contacter.";
-  msg.className = 'msg ' + (ok ? 'ok' : 'err');
-  document.getElementById('inscription').scrollIntoView();
-  history.replaceState(null, '', location.pathname + '#inscription');
-}
-
-payBtn.addEventListener('click', async () => {
-  if (!inscriptionId) return;
-  payBtn.disabled = true;
-  msg.className = 'msg';
-  msg.textContent = 'Ouverture de la page de paiement…';
-  try {
-    const { data } = await creerPaiement({ inscriptionId });
-    location.href = data.url;
-  } catch (err) {
-    console.error(err);
-    msg.textContent = err.message || "Le paiement n'a pas pu démarrer. Réessaie.";
-    msg.classList.add('err');
-    payBtn.disabled = false;
-  }
-});
 
 classe.addEventListener('change', () => {
   const nonEleve = classe.value === 'Non élève';
   statutWrap.hidden = !nonEleve;
   statut.required = nonEleve;
 });
+
+// Code d'inscription court (ex. FT7KQ2MX), sans lettres ambiguës (I, L, O, 0, 1).
+function nouveauCode() {
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const r = crypto.getRandomValues(new Uint32Array(6));
+  return 'FT' + Array.from(r, n => A[n % A.length]).join('');
+}
+const joli = code => code.replace(/^FT/, 'FT-');
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -67,20 +48,29 @@ form.addEventListener('submit', async (e) => {
     arduino: f.arduino,
     motivation: f.motivation.trim().slice(0, 2000),
     date: serverTimestamp(),
-    paiement: 'en_attente'
+    paiement: 'en_attente',
+    code: nouveauCode()
   };
-  const btn = document.getElementById('submit');
+  const btn = $('submit');
   btn.disabled = true;
   msg.textContent = 'Envoi en cours…';
   try {
     const ref = await addDoc(collection(db, 'inscriptions'), data);
-    inscriptionId = ref.id;
+    memoriser({ id: ref.id, code: data.code, prenom: data.prenom, nom: data.nom });
     form.reset();
     statutWrap.hidden = true; statut.required = false;
     form.hidden = true;
-    payWrap.hidden = false;
-    msg.textContent = `Merci ${data.prenom}, ton inscription est enregistrée ! Il reste à payer les frais de 5 000 FCFA.`;
-    msg.classList.add('ok');
+    const box = $('codeBox');
+    box.hidden = false;
+    box.innerHTML = '';
+    const t1 = document.createElement('p');
+    t1.textContent = `Merci ${data.prenom}, ton inscription est enregistrée ! Note bien ton code d'inscription :`;
+    const c = document.createElement('div'); c.className = 'code'; c.textContent = joli(data.code);
+    const t2 = document.createElement('p');
+    t2.textContent = "Avec ce code et ton nom, tu peux payer tes frais et télécharger ton reçu à tout moment, depuis n'importe quel téléphone.";
+    const go = document.createElement('a'); go.href = '#payer'; go.className = 'btn'; go.textContent = 'Payer 5 000 FCFA maintenant';
+    box.append(t1, c, t2, go);
+    afficherMoi();
   } catch (err) {
     console.error(err);
     msg.textContent = "L'envoi a échoué. Vérifie ta connexion et réessaie.";
@@ -89,3 +79,102 @@ form.addEventListener('submit', async (e) => {
     btn.disabled = false;
   }
 });
+
+// ---------- Paiement et reçu (toujours disponibles) ----------
+const payMsg = $('payMsg');
+const KEY = 'formation2027_inscription';
+const lire = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+function memoriser(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} }
+
+function info(texte, type) { payMsg.textContent = texte; payMsg.className = 'msg' + (type ? ' ' + type : ''); }
+
+// Inscription faite sur cet appareil : boutons directs, sans retaper le code.
+async function afficherMoi() {
+  const moi = lire();
+  $('moi').hidden = !moi;
+  $('payForm').hidden = !!moi;
+  if (!moi) return;
+  $('moiTxt').textContent = `Inscription de ${moi.prenom} ${moi.nom} · code ${joli(moi.code)}`;
+  try {
+    const { data } = await etatInscription({ inscriptionId: moi.id });
+    const paye = data.statut === 'paye';
+    $('payMoi').hidden = paye;
+    $('recuMoi').hidden = !paye;
+    if (paye) { moi.recu = data.recu; memoriser(moi); info('Paiement confirmé. Ton reçu est disponible.', 'ok'); }
+  } catch (err) {
+    if (err.code === 'functions/not-found') { localStorage.removeItem(KEY); afficherMoi(); }
+  }
+}
+
+async function payer(params, btn) {
+  btn.disabled = true;
+  info('Ouverture de la page de paiement…');
+  try {
+    const { data } = await creerPaiement(params);
+    location.href = data.url;
+  } catch (err) {
+    console.error(err);
+    info(err.message || "Le paiement n'a pas pu démarrer. Réessaie.", 'err');
+    btn.disabled = false;
+  }
+}
+
+async function recu(params, btn) {
+  btn.disabled = true;
+  info('Recherche du reçu…');
+  try {
+    const { data } = await etatInscription(params);
+    if (data.statut !== 'paye') { info("Le paiement de cette inscription n'est pas encore confirmé. Tu peux payer avec le bouton « Payer ».", 'err'); return; }
+    telechargerRecu(data.recu);
+    info('Reçu téléchargé.', 'ok');
+  } catch (err) {
+    info(err.message || 'Reçu introuvable.', 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+const paramsCode = () => {
+  const f = new FormData($('payForm'));
+  return { code: String(f.get('code') || ''), nom: String(f.get('nom') || '') };
+};
+const formOk = () => { const ok = $('payForm').checkValidity(); if (!ok) { info("Indique ton code d'inscription et ton nom.", 'err'); $('payForm').reportValidity(); } return ok; };
+
+$('payMoi').onclick = () => payer({ inscriptionId: lire().id }, $('payMoi'));
+$('recuMoi').onclick = () => recu({ inscriptionId: lire().id }, $('recuMoi'));
+$('autre').onclick = () => { localStorage.removeItem(KEY); info(''); afficherMoi(); };
+$('payForm').addEventListener('submit', e => { e.preventDefault(); if (formOk()) payer(paramsCode(), $('payCode')); });
+$('recuCode').onclick = () => { if (formOk()) recu(paramsCode(), $('recuCode')); };
+
+// ---------- Retour depuis la page FedaPay ----------
+// On attend la confirmation du serveur (webhook) avant d'afficher le reçu.
+async function verifierRetour() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('paiement') !== 'retour') return false;
+  const ins = q.get('ins');
+  history.replaceState(null, '', location.pathname + '#payer');
+  $('payer').scrollIntoView();
+  if (!ins || q.get('status') === 'canceled' || q.get('status') === 'declined') {
+    info("Le paiement n'a pas abouti. Tu peux réessayer avec le bouton « Payer ».", 'err');
+    return false;
+  }
+  info('Vérification de ton paiement…');
+  for (let i = 0; i < 12; i++) {
+    try {
+      const { data } = await etatInscription({ inscriptionId: ins });
+      if (data.statut === 'paye') {
+        const moi = lire();
+        if (moi && moi.id === ins) { moi.recu = data.recu; memoriser(moi); }
+        await afficherMoi();
+        info(`Merci ${data.prenom} ! Ton paiement est confirmé. Ton reçu ${data.recu.numero} est prêt.`, 'ok');
+        if (!lire()) telechargerRecu(data.recu);
+        return true;
+      }
+    } catch (err) { console.error(err); }
+    await new Promise(r => setTimeout(r, 5000));
+  }
+  info("Ton paiement n'est pas encore confirmé. Reviens dans quelques minutes : ton reçu sera disponible ici.", 'err');
+  return false;
+}
+
+afficherMoi().then(verifierRetour);

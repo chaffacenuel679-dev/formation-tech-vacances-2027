@@ -6,7 +6,8 @@ Site d'information et d'inscription de la formation (du 15 juillet au 15 août 2
 - `admin.html` : l'espace administrateur (connexion Google) pour télécharger l'Excel des inscrits et le PDF des motivations.
 - `firebase-config.js` : la configuration du projet Firebase `formation-tech-vacances-2027`.
 - `firestore.rules` : les règles de sécurité de la base (copie de celles appliquées dans la console Firebase).
-- `functions/` : les Cloud Functions du paiement FedaPay (`creerPaiement` et `webhookFedapay`).
+- `functions/` : les Cloud Functions du paiement FedaPay (`creerPaiement`, `etatInscription` et `webhookFedapay`).
+- `recu.js` : la création du reçu PDF (utilisée par le site et par l'espace admin).
 - `videos/` : la vidéo promo et la vidéo de présentation.
 
 ## Fonctionnement
@@ -18,10 +19,19 @@ Site d'information et d'inscription de la formation (du 15 juillet au 15 août 2
 ## Modifier les règles de sécurité
 Console Firebase > Firestore Database > **Règles** : coller le contenu de `firestore.rules`, puis **Publier**.
 
-## Paiement FedaPay (5 000 FCFA)
+## Paiement FedaPay (5 000 FCFA) et reçus
 
-Après l'inscription, le site affiche « Payer 5 000 FCFA ». Le bouton appelle la fonction `creerPaiement`, qui crée la transaction chez FedaPay (le montant est fixé côté serveur) et ouvre la page de paiement FedaPay (MTN, Moov, Celtiis, carte).
-Quand le paiement réussit, FedaPay appelle `webhookFedapay`. La fonction vérifie la signature, relit la transaction chez FedaPay (statut payé, montant 5 000), puis passe l'inscription de `en_attente` à `paye`. L'espace admin affiche une colonne « Paiement ».
+**Payer à tout moment.** À l'inscription, chaque inscrit reçoit un **code d'inscription** (ex. `FT-7KQ2MX`), affiché à l'écran. La section « Payer mes frais / mon reçu » du site est toujours visible :
+- sur le téléphone utilisé pour s'inscrire, le site se souvient de l'inscription : un clic sur « Payer 5 000 FCFA » suffit ;
+- depuis n'importe quel autre appareil, l'inscrit tape son code et son nom.
+
+Le bouton appelle la fonction `creerPaiement`, qui crée la transaction chez FedaPay (le montant est fixé côté serveur) et ouvre la page de paiement FedaPay (MTN, Moov, Celtiis, carte). Une inscription déjà payée ne peut pas être payée une deuxième fois.
+
+**Confirmation.** Quand le paiement réussit, FedaPay appelle `webhookFedapay`. La fonction vérifie la signature, relit la transaction chez FedaPay (statut payé, montant 5 000), passe l'inscription de `en_attente` à `paye` et lui donne un **numéro de reçu** qui se suit (`REC-2027-0001`, `REC-2027-0002`…, compteur dans `compteurs/recus`).
+
+**Reçu.** De retour sur le site après le paiement, l'inscrit voit la vérification puis le bouton « Télécharger mon reçu » (PDF : numéro, nom, classe, code, date, moyen de paiement, référence FedaPay, montant). Il peut le retélécharger plus tard avec son code et son nom (fonction `etatInscription`). Dans l'espace admin : colonnes Code, Paiement et N° reçu, et un bouton « PDF » pour retélécharger le reçu de chaque inscrit payé.
+
+Les inscriptions faites avant cette version n'ont pas de code : elles ne peuvent payer que depuis le téléphone utilisé pour s'inscrire, sinon il faut les réinscrire.
 
 ### Mise en place (mode test d'abord)
 Prérequis : le projet Firebase doit être au **plan Blaze** (obligatoire pour les Cloud Functions), et la Firebase CLI installée (`npm install -g firebase-tools`, puis `firebase login`).
@@ -40,7 +50,7 @@ Prérequis : le projet Firebase doit être au **plan Blaze** (obligatoire pour l
 7. Fusionner la branche `paiement-fedapay` dans `main` pour mettre le nouveau site en ligne.
 
 ### Tester
-Faire une inscription, cliquer « Payer 5 000 FCFA », puis payer avec un numéro de test FedaPay : **66000001** (MTN, réussi), **64000001** (Moov, réussi), 66000000 / 64000000 (échec). Vérifier dans l'espace admin que la ligne passe à « Payé ».
+Faire une inscription, cliquer « Payer 5 000 FCFA », puis payer avec un numéro de test FedaPay : **66000001** (MTN, réussi), **64000001** (Moov, réussi), 66000000 / 64000000 (échec). Revenir sur le site : le reçu doit apparaître. Vérifier dans l'espace admin que la ligne passe à « Payé » avec un numéro de reçu. Tester aussi depuis un autre navigateur avec le code et le nom.
 
 ### Passer en réel
 Quand le compte FedaPay live est validé :
