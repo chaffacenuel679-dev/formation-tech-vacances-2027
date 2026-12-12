@@ -7,6 +7,8 @@ Site d'information et d'inscription de la formation (du 15 juillet au 15 août 2
 - `firebase-config.js` : la configuration du projet Firebase `formation-tech-vacances-2027`.
 - `firestore.rules` : les règles de sécurité de la base (copie de celles appliquées dans la console Firebase).
 - `functions/` : les Cloud Functions du paiement FedaPay (`creerPaiement`, `etatInscription`, `webhookFedapay`, `verifierRecu` et `certifierPaiement`).
+- `api/` + `serveur/` + `package.json` : la même partie serveur, version **Vercel** (si la carte n'est pas acceptée par Firebase).
+- `api-client.js` : choisit le serveur utilisé par le site (Firebase ou Vercel).
 - `recu.js` : la création du reçu PDF (utilisée par le site et par l'espace admin).
 - `videos/` : la vidéo promo et la vidéo de présentation.
 
@@ -54,7 +56,37 @@ Les inscriptions faites avant cette version n'ont pas de code : elles ne peuvent
 
 Option conseillée en plus : activer **Firebase App Check** (reCAPTCHA) pour que seules les pages du site puissent appeler les fonctions.
 
-### Mise en place (mode test d'abord)
+### Deux façons d'héberger la partie serveur
+Le site reste sur GitHub Pages dans les deux cas. Seule la petite partie serveur (clé secrète FedaPay, webhook, reçus) change de place.
+
+- **Option A, Firebase (plan Blaze)** : dossier `functions/`. Demande une carte Visa ou Mastercard (la part gratuite couvre ce site). Dans `api-client.js`, laisser `API_URL = ""`.
+- **Option B, Vercel (sans carte)** : dossiers `api/` et `serveur/`. Firestore reste sur le plan gratuit Spark. Dans `api-client.js`, mettre l'adresse du projet Vercel.
+
+Les deux versions font exactement la même chose (mêmes protections, même certification). Une fois l'option choisie, supprimer l'autre pour ne pas avoir deux copies à maintenir.
+
+Attention pour Vercel : le plan gratuit Hobby est prévu pour un usage personnel non commercial, et les règles de Vercel rangent le fait de faire payer les visiteurs dans l'usage commercial. Vercel pourrait donc suspendre le projet. Le plan Pro (20 $/mois) demande une carte. Firebase n'a pas cette limite.
+
+### Mise en place, option B : Vercel (mode test d'abord)
+1. Créer un compte **test** sur FedaPay et copier la **clé secrète sandbox** (`sk_sandbox_...`) dans le menu API.
+2. Console Firebase > Paramètres du projet > **Comptes de service** > « Générer une nouvelle clé privée ». Un fichier JSON se télécharge. Il donne un accès complet à la base : ne jamais le mettre sur GitHub ni l'envoyer à quelqu'un.
+3. Console Firebase > Firestore Database > **Règles** : coller le contenu de `firestore.rules` et publier.
+4. Sur vercel.com : créer un compte gratuit avec GitHub, « Add New » > Project, importer `formation-tech-vacances-2027`. Framework : **Other**, aucune commande de build.
+5. Dans le projet Vercel > Settings > **Environment Variables**, ajouter :
+   - `FIREBASE_SERVICE_ACCOUNT` : tout le contenu du fichier JSON de l'étape 2
+   - `FEDAPAY_SECRET_KEY` : `sk_sandbox_...`
+   - `FEDAPAY_WEBHOOK_SECRET` : `a` pour l'instant
+   - `FEDAPAY_ENV` : `sandbox`
+   - `SITE_URL` : `https://chaffacenuel679-dev.github.io/formation-tech-vacances-2027/`
+   - `ALLOWED_ORIGINS` : `https://chaffacenuel679-dev.github.io`
+6. Déployer (Deployments > Redeploy). Pour tester avant de fusionner, utiliser l'adresse du déploiement de la branche `paiement-fedapay`.
+7. Dans FedaPay (sandbox) > Webhooks : créer un webhook vers `https://<ton-projet>.vercel.app/api/webhook-fedapay`, événement `transaction.approved`. Copier son secret (`wh_sandbox_...`) dans `FEDAPAY_WEBHOOK_SECRET`, puis redéployer.
+8. Dans `api-client.js`, mettre `export const API_URL = "https://<ton-projet>.vercel.app";`.
+9. Dans FedaPay > Applications, autoriser le domaine `chaffacenuel679-dev.github.io`.
+10. Fusionner la branche `paiement-fedapay` dans `main`.
+
+Passer en réel avec Vercel : remplacer les deux clés par `sk_live_...` et `wh_live_...` (webhook créé dans le compte live), mettre `FEDAPAY_ENV` à `live`, redéployer.
+
+### Mise en place, option A : Firebase Blaze (mode test d'abord)
 Prérequis : le projet Firebase doit être au **plan Blaze** (obligatoire pour les Cloud Functions), et la Firebase CLI installée (`npm install -g firebase-tools`, puis `firebase login`).
 
 1. Créer un compte **test** sur FedaPay, puis copier la **clé secrète sandbox** (`sk_sandbox_...`) dans le menu API.
@@ -73,7 +105,7 @@ Prérequis : le projet Firebase doit être au **plan Blaze** (obligatoire pour l
 ### Tester
 Faire une inscription, cliquer « Payer 5 000 FCFA », puis payer avec un numéro de test FedaPay : **66000001** (MTN, réussi), **64000001** (Moov, réussi), 66000000 / 64000000 (échec). Revenir sur le site : le reçu doit apparaître. Vérifier dans l'espace admin que la ligne passe à « Payé » avec un numéro de reçu. Tester aussi depuis un autre navigateur avec le code et le nom.
 
-### Passer en réel
+### Passer en réel (option A, Firebase)
 Quand le compte FedaPay live est validé :
 - `firebase functions:secrets:set FEDAPAY_SECRET_KEY` avec la clé `sk_live_...`
 - créer le webhook dans le compte live et enregistrer son secret `wh_live_...` dans `FEDAPAY_WEBHOOK_SECRET`

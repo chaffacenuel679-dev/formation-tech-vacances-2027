@@ -1,0 +1,11 @@
+{
+  "name": "formation-tech-vacances-2027-serveur",
+  "private": true,
+  "type": "module",
+  "description": "Partie serveur du paiement (version Vercel). Le site reste sur GitHub Pages.",
+  "engines": { "node": "20.x" },
+  "dependencies": {
+    "fedapay": "^1.2.5",
+    "firebase-admin": "^12.7.0"
+  }
+}

@@ -1,10 +1,10 @@
-import { db, functions } from "./firebase-config.js";
+import { db } from "./firebase-config.js";
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import { appel } from "./api-client.js?v=7";
 import { telechargerRecu } from "./recu.js?v=6";
 
-const creerPaiement = httpsCallable(functions, 'creerPaiement');
-const etatInscription = httpsCallable(functions, 'etatInscription');
+const creerPaiement = appel('creerPaiement');
+const etatInscription = appel('etatInscription');
 const $ = id => document.getElementById(id);
 
 // ---------- Inscription ----------
@@ -178,7 +178,7 @@ async function verifierRetour() {
 }
 
 // ---------- Vérifier un reçu (contre les faux reçus) ----------
-const verifierRecu = httpsCallable(functions, 'verifierRecu');
+const verifierRecu = appel('verifierRecu');
 $('verifForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, msg = $('verifMsg'), btn = $('verifBtn');
