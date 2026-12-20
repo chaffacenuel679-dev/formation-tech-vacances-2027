@@ -91,7 +91,7 @@ Attention pour Vercel : le plan gratuit Hobby est prévu pour un usage personnel
    - `SITE_URL` : `https://chaffacenuel679-dev.github.io/formation-tech-vacances-2027/`
    - `ALLOWED_ORIGINS` : `https://chaffacenuel679-dev.github.io`
 6. Déployer (Deployments > Redeploy). Pour tester avant de fusionner, utiliser l'adresse du déploiement de la branche `paiement-fedapay`.
-7. Dans FedaPay (sandbox) > Webhooks : créer un webhook vers `https://<ton-projet>.vercel.app/api/webhook-fedapay`, événement `transaction.approved`. Copier son secret (`wh_sandbox_...`) dans `FEDAPAY_WEBHOOK_SECRET`, puis redéployer.
+7. Dans FedaPay (sandbox) > Webhooks : créer un webhook vers `https://<ton-projet>.vercel.app/api/webhook-fedapay`, événement `transaction.approved`. Copier son secret (`wh_sandbox_...`, visible dans Workbench > Webhooks, « Click to reveal ») dans `FEDAPAY_WEBHOOK_SECRET`, puis redéployer.
 8. Dans `api-client.js`, mettre `export const API_URL = "https://<ton-projet>.vercel.app";`.
 9. Dans FedaPay > Applications, autoriser le domaine `chaffacenuel679-dev.github.io`.
 10. Fusionner la branche `paiement-fedapay` dans `main`.
@@ -109,7 +109,7 @@ Prérequis : le projet Firebase doit être au **plan Blaze** (obligatoire pour l
 4. Installer et déployer **dans cet ordre** (les règles d'abord, sinon les nouvelles inscriptions sont refusées) :
    `cd functions && npm install && cd ..`
    `firebase deploy --only firestore:rules,functions`
-5. Copier l'URL affichée pour `webhookFedapay`. Dans FedaPay (sandbox) > Webhooks : créer un webhook avec cette URL, événement `transaction.approved`. Révéler son secret (`wh_sandbox_...`) et le remettre dans Firebase :
+5. Copier l'URL affichée pour `webhookFedapay`. Dans FedaPay (sandbox) > Webhooks : créer un webhook avec cette URL, événement `transaction.approved`. Révéler son secret (`wh_sandbox_...`, dans Workbench > Webhooks, « Click to reveal ») et le remettre dans Firebase :
    `firebase functions:secrets:set FEDAPAY_WEBHOOK_SECRET` puis `firebase deploy --only functions`
 6. Dans FedaPay > Applications, autoriser le domaine du site (`chaffacenuel679-dev.github.io`).
 7. Fusionner la branche `paiement-fedapay` dans `main` pour mettre le nouveau site en ligne.
