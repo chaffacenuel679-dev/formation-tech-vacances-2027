@@ -5,15 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Formation technologique – Vacances 2027</title>
 <meta name="description" content="Initiation à l'informatique, la programmation, la robotique et l'intelligence artificielle, du 15 juillet au 15 août 2027.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<meta name="theme-color" content="#8fd0f8">
+<link rel="canonical" href="https://chaffacenuel679-dev.github.io/formation-tech-vacances-2027/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Formation technologique – Vacances 2027">
+<meta property="og:description" content="Informatique, programmation, robotique et intelligence artificielle. Du 15 juillet au 15 août 2027, 5 000 FCFA.">
+<meta property="og:url" content="https://chaffacenuel679-dev.github.io/formation-tech-vacances-2027/">
+<meta property="og:image" content="https://chaffacenuel679-dev.github.io/formation-tech-vacances-2027/images/partage.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="polices/poppins-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
+<a class="saut" href="#contenu">Aller au contenu</a>
 <header class="nav">
   <a href="#accueil" class="logo">Tech<span>Vacances</span>2027</a>
-  <nav>
+  <button id="menuBtn" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i><i></i></button>
+  <nav id="menu" aria-label="Navigation principale">
     <a href="#projet">Le projet</a>
     <a href="#domaines">Domaines</a>
     <a href="#organisation">Organisation</a>
@@ -22,20 +33,31 @@
   </nav>
 </header>
 
+<main id="contenu">
 <section id="accueil" class="hero">
   <div class="wrap hero-grid">
     <div>
-      <p class="tag">Formation technologique – Vacances 2027</p>
-      <h1>Et si ces vacances étaient l'occasion de découvrir le monde fascinant de la <span class="hl">technologie</span> ?</h1>
-      <div class="dates">
-        <div><strong>15 juillet</strong><small>début</small></div>
-        <div class="arrow">→</div>
-        <div><strong>15 août 2027</strong><small>fin</small></div>
+      <h1>Et si ces vacances étaient l'occasion de découvrir le monde fascinant de la technologie ?</h1>
+      <p class="intro">Formation technologique pour les jeunes, <strong>du 15 juillet au 15 août 2027</strong>.<br>Lieu : <strong class="lieu-txt">Collège privé CMC</strong></p>
+      <div class="btns">
+        <a href="#inscription" class="btn">Je m'inscris</a>
+        <a href="#contact" class="btn btn-blanc">Poser une question</a>
       </div>
-      <p class="lieu-hero">📍 Lieu : <strong class="lieu-txt">Collège privé CMC</strong></p>
-      <a href="#inscription" class="btn">Je m'inscris</a>
     </div>
-    <video src="videos/promo.mp4" poster="videos/promo.jpg" controls playsinline preload="metadata"></video>
+    <div id="scene" class="scene">
+      <img src="images/scene.webp" width="1200" height="1050" alt="Un petit robot sur une carte Arduino, avec un ordinateur portable et un réseau de neurones" fetchpriority="high">
+      <a href="#d-info" data-spot="info">Informatique</a>
+      <a href="#d-code" data-spot="code">Programmation</a>
+      <a href="#d-elec" data-spot="elec">Robotique</a>
+      <a href="#d-ia" data-spot="ia">Intelligence artificielle</a>
+    </div>
+  </div>
+</section>
+
+<section class="promo">
+  <div class="wrap">
+    <h2>La formation en 1 min 30</h2>
+    <video src="videos/promo.mp4" poster="videos/promo.jpg" width="1920" height="1080" controls playsinline preload="none" aria-label="Vidéo de présentation de la formation"></video>
   </div>
 </section>
 
@@ -43,10 +65,10 @@
   <div class="wrap two">
     <div>
       <h2>Le projet et son initiateur</h2>
-      <p>Je m'appelle <strong>Cénuel CHAFFA</strong>, étudiant en 3ᵉ année de Génie mécanique et productique.</p>
+      <p>Je m'appelle <strong>Cénuel CHAFFA</strong>, étudiant en 3<sup>e</sup> année de Génie mécanique et productique.</p>
       <p>J'ai lancé cette formation pour donner aux jeunes l'occasion de découvrir les nouvelles technologies pendant les vacances, de façon simple, concrète et amusante. Au programme : comprendre, manipuler et créer soi-même.</p>
     </div>
-    <video src="videos/presentation.mp4" poster="videos/presentation.jpg" controls playsinline preload="metadata"></video>
+    <video src="videos/presentation.mp4" poster="videos/presentation.jpg" width="1920" height="1080" controls playsinline preload="none" aria-label="Vidéo : Cénuel CHAFFA présente le projet"></video>
   </div>
 </section>
 
@@ -54,10 +76,10 @@
   <div class="wrap">
     <h2>Les quatre domaines de formation</h2>
     <div class="cards">
-      <article><span class="ico">💻</span><h3>Informatique</h3><p>Utiliser un ordinateur et comprendre ses composants.</p></article>
-      <article><span class="ico">⌨️</span><h3>Programmation</h3><p>Écrire ses premières lignes de code et voir un programme prendre vie.</p></article>
-      <article><span class="ico">🤖</span><h3>Électronique et robotique</h3><p>Carte Arduino, composants électroniques et petits robots.</p></article>
-      <article><span class="ico">🧠</span><h3>Intelligence artificielle</h3><p>Découvrir les outils d'IA et leurs usages.</p></article>
+      <article id="d-info"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 19h20"/></svg><h3>Informatique</h3><p>Utiliser un ordinateur et comprendre ses composants.</p></article>
+      <article id="d-code"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><h3>Programmation</h3><p>Écrire ses premières lignes de code et voir un programme prendre vie.</p></article>
+      <article id="d-elec"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/><circle cx="12" cy="3" r="1"/></svg><h3>Électronique et robotique</h3><p>Carte Arduino, composants électroniques et petits robots.</p></article>
+      <article id="d-ia"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="m6.6 7.2 3.8 3.4M6.6 16.8l3.8-3.4M13.6 10.6l3.8-3.4M13.6 13.4l3.8 3.4"/></svg><h3>Intelligence artificielle</h3><p>Découvrir les outils d'IA et leurs usages.</p></article>
     </div>
   </div>
 </section>
@@ -91,14 +113,13 @@
 
 <section id="inscription">
   <div class="wrap">
-    <p class="slogan">Apprends. Expérimente. Crée. Innove.</p>
     <h2>Rejoins l'aventure !</h2>
-    <p>Remplis le formulaire ci-dessous. Frais de formation : <strong>5 000 FCFA</strong>. Une question avant de t'inscrire ? <a href="#contact">Contacte-moi</a>.</p>
+    <p>Remplis ce formulaire pour t'inscrire. Frais de formation : <strong>5 000 FCFA</strong>. Une question avant de t'inscrire ? <a href="#contact">Contacte-moi</a>.</p>
 
     <form id="form" class="form" novalidate>
       <div class="row">
-        <label>Nom<input name="nom" required autocomplete="family-name"></label>
-        <label>Prénom<input name="prenom" required autocomplete="given-name"></label>
+        <label>Nom<input name="nom" required maxlength="100" autocomplete="family-name"></label>
+        <label>Prénom<input name="prenom" required maxlength="100" autocomplete="given-name"></label>
       </div>
       <div class="row">
         <label>Classe
@@ -111,27 +132,41 @@
         </label>
         <label>Âge<input name="age" type="number" min="6" max="99" required inputmode="numeric"></label>
       </div>
-      <label id="statutWrap" hidden>Votre situation (étudiant, travailleur…)<input name="statut"></label>
-
-      <fieldset><legend>Avez-vous déjà un ordinateur ?</legend>
-        <label class="pill"><input type="radio" name="ordinateur" value="OUI" required> OUI</label>
-        <label class="pill"><input type="radio" name="ordinateur" value="NON"> NON</label>
+      <label id="statutWrap" hidden>Ta situation (étudiant, travailleur…)<input name="statut" maxlength="100"></label>
+      <label>Numéro WhatsApp ou téléphone
+        <input name="telephone" type="tel" required maxlength="25" inputmode="tel" autocomplete="tel" placeholder="01 XX XX XX XX" aria-describedby="telAide">
+        <small id="telAide">Je t'écrirai à ce numéro pour confirmer ton inscription. Hors du Bénin, commence par + et l'indicatif.</small>
+      </label>
+      <fieldset><legend>À qui est ce numéro ?</legend>
+        <label class="pill"><input type="radio" name="contact" value="moi" required> À moi</label>
+        <label class="pill"><input type="radio" name="contact" value="parent"> À un parent ou tuteur</label>
       </fieldset>
-      <fieldset><legend>Avez-vous un kit Arduino ?</legend>
-        <label class="pill"><input type="radio" name="arduino" value="OUI" required> OUI</label>
-        <label class="pill"><input type="radio" name="arduino" value="NON"> NON</label>
+
+      <fieldset><legend>As-tu déjà un ordinateur ?</legend>
+        <label class="pill"><input type="radio" name="ordinateur" value="OUI" required> Oui</label>
+        <label class="pill"><input type="radio" name="ordinateur" value="NON"> Non</label>
+      </fieldset>
+      <fieldset><legend>As-tu un kit Arduino ?</legend>
+        <label class="pill"><input type="radio" name="arduino" value="OUI" required> Oui</label>
+        <label class="pill"><input type="radio" name="arduino" value="NON"> Non</label>
       </fieldset>
 
-      <label>Ta motivation et ce que tu comptes obtenir de cette formation
-        <textarea name="motivation" rows="5" required maxlength="2000"></textarea>
+      <label>Pourquoi veux-tu suivre cette formation, et que veux-tu y apprendre&nbsp;?
+        <textarea name="motivation" rows="5" required maxlength="1900"></textarea>
+      </label>
+
+      <label class="accord"><input type="checkbox" name="accord" required>
+        <span>J'accepte d'être contacté(e) à ce numéro au sujet de la formation. Si je suis mineur(e), un parent est d'accord.</span>
       </label>
 
       <div class="btns">
         <button class="btn" type="submit" id="submit">Envoyer mon inscription</button>
       </div>
       <p id="msg" class="msg" role="status"></p>
+      <p class="petit">Tes informations servent uniquement à organiser la formation. Seul l'organisateur peut les lire.</p>
     </form>
-    <div id="codeBox" class="codebox" hidden></div>
+    <div id="codeBox" class="codebox" tabindex="-1" hidden></div>
+    <noscript><p>Active JavaScript pour t'inscrire ici, ou écris-moi sur WhatsApp.</p></noscript>
   </div>
 </section>
 
@@ -141,19 +176,22 @@
     <p>Une question sur la formation, le programme ou les frais (<strong>5 000 FCFA</strong>) ? Écris-moi sur WhatsApp ou par mail.</p>
     <div class="contacts">
       <a class="contact" href="https://wa.me/2290159168283?text=Bonjour%2C%20je%20voudrais%20des%20renseignements%20sur%20la%20formation%20Vacances%202027." target="_blank" rel="noopener">
-        <span class="ico">💬</span><span><small>WhatsApp</small><strong>+229 01 59 16 82 83</strong></span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.2 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/></svg><span><small>WhatsApp</small><strong>+229 01 59 16 82 83</strong></span>
       </a>
       <a class="contact" href="mailto:chaffacenuel679@gmail.com?subject=Formation%20Vacances%202027">
-        <span class="ico">✉️</span><span><small>Mail</small><strong>chaffacenuel679@gmail.com</strong></span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span><small>Mail</small><strong>chaffacenuel679@gmail.com</strong></span>
       </a>
     </div>
   </div>
 </section>
 
+</main>
+
 <footer>
   <p>Formation technologique – Vacances 2027 · Initiée par Cénuel CHAFFA</p>
 </footer>
 
-<script type="module" src="script.js?v=10"></script>
+<script type="module" src="page.js?v=11"></script>
+<script type="module" src="script.js?v=11"></script>
 </body>
 </html>
