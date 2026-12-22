@@ -70,7 +70,7 @@ video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:18px;
 @media(max-width:480px){.scene a{font-size:.72rem;padding:8px 10px}}
 @media(min-width:900px){.hero-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.two{grid-template-columns:1fr 1fr;gap:56px}}
 
-.promo{padding-bottom:0}
+.promo{padding-top:0}
 .promo video{max-width:900px}
 
 /* Domaines, objectifs, organisation */
