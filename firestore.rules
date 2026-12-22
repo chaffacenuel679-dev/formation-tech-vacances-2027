@@ -24,9 +24,8 @@ service cloud.firestore {
         && d.date == request.time;
     }
 
-    // Inscriptions : tout le monde peut s'inscrire (statut de paiement « en_attente »),
-    // seul l'administrateur peut lire ou supprimer. Seule la Cloud Function (Admin SDK,
-    // qui ignore ces règles) passe le paiement à « paye » après vérification chez FedaPay.
+    // Inscriptions : tout le monde peut s'inscrire, seul l'administrateur peut lire ou supprimer.
+    // Le champ « paiement » n'est plus utilisé : il vaut toujours « en_attente ».
     match /inscriptions/{id} {
       allow create: if validInscription(request.resource.data);
       allow read, delete: if isAdmin();
@@ -42,7 +41,6 @@ service cloud.firestore {
         && request.resource.data.maj == request.time;
     }
 
-    // compteurs/recus (numérotation des reçus) : écrit uniquement par la Cloud Function.
     match /{document=**} {
       allow read, write: if false;
     }
